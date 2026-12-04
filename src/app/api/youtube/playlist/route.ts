@@ -30,7 +30,7 @@ interface ExtractedVideo {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { playlistUrl, playlistName, language } = body;
+    const { playlistUrl, playlistName, language, parseOnly } = body;
 
     if (!playlistUrl || typeof playlistUrl !== 'string') {
       return NextResponse.json(
@@ -186,9 +186,72 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Create / Ensure Series document exists
+    // 4. Prepare Series & Speaker metadata and normalized video payloads
     const seriesSlug = slugify(resolvedTitle) || `playlist-${playlistId}`;
     const seriesRelPath = `content/video-series/${seriesSlug}.md`;
+    const speakerRelPath = 'content/speakers/jesus-loves-ministry.md';
+    const playlistFolder = seriesSlug;
+    const recordedDate = new Date().toISOString();
+
+    let defaultLang = (language || '').trim();
+    if (!defaultLang) {
+      defaultLang =
+        detectLanguageFromText(resolvedTitle) ||
+        detectLanguageFromText(extractedVideos[0]?.title || '') ||
+        '';
+    }
+
+    const usedSlugs = new Set<string>();
+    const preparedVideos = extractedVideos.map((v) => {
+      const videoLang = defaultLang || detectLanguageFromText(v.title) || '';
+      let baseSlug = slugify(v.title);
+      if (!baseSlug || baseSlug.length < 3) {
+        baseSlug = `video-${v.id}`;
+      }
+      let videoSlug = baseSlug;
+      let counter = 2;
+      while (usedSlugs.has(videoSlug)) {
+        videoSlug = `${baseSlug}-${counter}`;
+        counter++;
+      }
+      usedSlugs.add(videoSlug);
+
+      return {
+        id: v.id,
+        slug: `${playlistFolder}/${videoSlug}`,
+        filename: `${videoSlug}.mdx`,
+        relativePath: `${playlistFolder}/${videoSlug}.mdx`,
+        title: v.title,
+        series: seriesRelPath,
+        speaker: speakerRelPath,
+        scripture: 'Scripture Study',
+        duration: v.duration,
+        recordedDate,
+        description: v.title,
+        thumbnail: v.thumbnail,
+        videoUrl: v.videoUrl,
+        language: videoLang || null,
+        folder: playlistFolder,
+      };
+    });
+
+    if (parseOnly) {
+      return NextResponse.json({
+        success: true,
+        parseOnly: true,
+        importedCount: preparedVideos.length,
+        playlistName: resolvedTitle,
+        folder: playlistFolder,
+        seriesSlug,
+        seriesRelPath,
+        speakerRelPath,
+        language: defaultLang || null,
+        videos: preparedVideos,
+      });
+    }
+
+    // Direct API fallback: write locally (dev) and/or commit via GITHUB_TOKEN
+    let persistedCount = 0;
     const seriesContent = `---
 title: "${cleanYamlString(resolvedTitle)}"
 description: "Lectures and videos from the ${cleanYamlString(resolvedTitle)} playlist."
@@ -207,16 +270,13 @@ description: "Lectures and videos from the ${cleanYamlString(resolvedTitle)} pla
     } catch {
       // Non-blocking for environments where local disk might be read-only
     }
-    // Also push series to GitHub if configured
     await commitToGitHubIfConfigured(
       seriesRelPath,
       seriesContent,
       `Add video series: ${resolvedTitle}`
     );
 
-    // 5. Ensure default speaker exists
     const speakerDiskPath = path.join(process.cwd(), 'content', 'speakers', 'jesus-loves-ministry.md');
-    const speakerRelPath = 'content/speakers/jesus-loves-ministry.md';
     const speakerContent = `---
 title: Jesus Loves Ministry
 role: Biblical Teaching Ministry
@@ -236,9 +296,6 @@ bio: Proclaiming the Gospel and biblical truth through scripture lessons, teachi
       'Add Jesus Loves Ministry speaker profile'
     );
 
-    // 6. Create Video MDX Documents inside the Playlist Folder
-    const importedVideos: { slug: string; title: string; videoUrl: string; folder: string }[] = [];
-    const playlistFolder = seriesSlug;
     const playlistDir = path.join(process.cwd(), 'content', 'videos', playlistFolder);
     try {
       if (!fs.existsSync(playlistDir)) {
@@ -248,26 +305,9 @@ bio: Proclaiming the Gospel and biblical truth through scripture lessons, teachi
       // Non-blocking
     }
 
-    const recordedDate = new Date().toISOString();
-    let defaultLang = (language || '').trim();
-    if (!defaultLang) {
-      defaultLang =
-        detectLanguageFromText(resolvedTitle) ||
-        detectLanguageFromText(extractedVideos[0]?.title || '') ||
-        '';
-    }
-
-    for (let index = 0; index < extractedVideos.length; index++) {
-      const v = extractedVideos[index];
-      const videoLang = defaultLang || detectLanguageFromText(v.title) || '';
-      let videoSlug = slugify(v.title);
-      if (!videoSlug || videoSlug.length < 3) {
-        videoSlug = `video-${v.id}`;
-      }
-
-      const filename = `${videoSlug}.mdx`;
-      const diskPath = path.join(playlistDir, filename);
-      const relPath = `content/videos/${playlistFolder}/${filename}`;
+    for (const v of preparedVideos) {
+      const diskPath = path.join(playlistDir, v.filename);
+      const repoRelPath = `content/videos/${v.relativePath}`;
 
       const videoMdx = `---
 title: "${cleanYamlString(v.title)}"
@@ -276,9 +316,9 @@ speaker: ${speakerRelPath}
 scripture: Scripture Study
 duration: '${v.duration}'
 recordedDate: ${recordedDate}
-description: "${cleanYamlString(v.title)}"
+description: "${cleanYamlString(v.description)}"
 thumbnail: '${v.thumbnail}'
-videoUrl: '${v.videoUrl}'${videoLang ? `\nlanguage: ${videoLang}` : ''}
+videoUrl: '${v.videoUrl}'${v.language ? `\nlanguage: ${v.language}` : ''}
 ---
 
 ## ${v.title}
@@ -286,34 +326,46 @@ videoUrl: '${v.videoUrl}'${videoLang ? `\nlanguage: ${videoLang}` : ''}
 Video presentation from the **${cleanYamlString(resolvedTitle)}** playlist.
 `;
 
+      let wroteLocal = false;
       try {
         fs.writeFileSync(diskPath, videoMdx, 'utf8');
-      } catch (writeErr) {
-        console.error(`Failed to write video ${diskPath}:`, writeErr);
+        wroteLocal = true;
+      } catch {
+        // Read-only serverless filesystem
       }
 
-      await commitToGitHubIfConfigured(
-        relPath,
+      const committedGitHub = await commitToGitHubIfConfigured(
+        repoRelPath,
         videoMdx,
         `Import video: ${v.title} via Tina Admin`
       );
 
-      importedVideos.push({
-        slug: `${playlistFolder}/${videoSlug}`,
-        title: v.title,
-        videoUrl: v.videoUrl,
-        folder: playlistFolder,
-      });
+      if (wroteLocal || committedGitHub) {
+        persistedCount++;
+      }
+    }
+
+    if (persistedCount === 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Could not save files on read-only server (no GITHUB_TOKEN configured). Please run this import while signed into Tina Admin.',
+        },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      importedCount: importedVideos.length,
+      importedCount: persistedCount,
       playlistName: resolvedTitle,
       folder: playlistFolder,
       seriesSlug,
+      seriesRelPath,
+      speakerRelPath,
       language: defaultLang || null,
-      videos: importedVideos,
+      videos: preparedVideos,
     });
   } catch (error: any) {
     console.error('Playlist import route error:', error);

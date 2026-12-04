@@ -106,7 +106,7 @@ function extractDrivePdfsFromHtml(html: string): ExtractedDrivePdf[] {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { folderUrl, folderName, language, divisionName } = body;
+    const { folderUrl, folderName, language, divisionName, parseOnly } = body;
 
     if (!folderUrl || typeof folderUrl !== 'string') {
       return NextResponse.json(
@@ -218,10 +218,62 @@ export async function POST(req: NextRequest) {
         '';
     }
 
-    // 5. Ensure Biblical Division / Series document exists
+    // 5. Prepare Biblical Division / Series metadata
     const resolvedDivisionTitle = (divisionName || '').trim() || resolvedFolderTitle;
     const divisionSlug = slugify(resolvedDivisionTitle) || `lessons-${folderId.slice(0, 8)}`;
     const divisionRelPath = `content/bible-divisions/${divisionSlug}.md`;
+    const lessonFolder = slugify(resolvedFolderTitle) || `drive-${folderId.slice(0, 8)}`;
+    const publishedDate = new Date().toISOString();
+    const usedSlugs = new Set<string>();
+
+    const preparedLessons = extractedPdfs.map((item) => {
+      const itemLang = resolvedLang || detectLanguageFromText(item.title) || '';
+      let baseSlug = slugify(item.title);
+      if (!baseSlug || baseSlug.length < 3) {
+        baseSlug = `lesson-${item.id.slice(0, 8)}`;
+      }
+      let lessonSlug = baseSlug;
+      let counter = 2;
+      while (usedSlugs.has(lessonSlug)) {
+        lessonSlug = `${baseSlug}-${counter}`;
+        counter++;
+      }
+      usedSlugs.add(lessonSlug);
+
+      return {
+        id: item.id,
+        slug: `${lessonFolder}/${lessonSlug}`,
+        filename: `${lessonSlug}.mdx`,
+        relativePath: `${lessonFolder}/${lessonSlug}.mdx`,
+        title: item.title,
+        language: itemLang || null,
+        division: divisionRelPath,
+        teacher: 'Jesus Loves Ministry',
+        description: `${item.title} — Bible study PDF lesson${itemLang ? ` in ${itemLang}` : ''}.`,
+        publishedDate,
+        pdfUrl: item.pdfUrl,
+        folder: lessonFolder,
+      };
+    });
+
+    // Fast path for Tina Admin UI: return parsed records so TinaCMS client saves directly via TinaCloud GraphQL
+    if (parseOnly) {
+      return NextResponse.json({
+        success: true,
+        parseOnly: true,
+        importedCount: preparedLessons.length,
+        folderName: resolvedFolderTitle,
+        folder: lessonFolder,
+        divisionSlug,
+        divisionTitle: resolvedDivisionTitle,
+        divisionRelPath,
+        language: resolvedLang || null,
+        lessons: preparedLessons,
+      });
+    }
+
+    // Direct API fallback: write locally (dev) and/or commit via GITHUB_TOKEN
+    let persistedCount = 0;
     const divisionContent = `---
 title: "${cleanYamlString(resolvedDivisionTitle)}"
 description: "Bible lesson PDFs from ${cleanYamlString(resolvedFolderTitle)}."
@@ -252,8 +304,6 @@ description: "Bible lesson PDFs from ${cleanYamlString(resolvedFolderTitle)}."
       `Add lesson division: ${resolvedDivisionTitle}`
     );
 
-    // 6. Write Lesson MDX files inside content/lessons/<folderSlug>/
-    const lessonFolder = slugify(resolvedFolderTitle) || `drive-${folderId.slice(0, 8)}`;
     const lessonDir = path.join(process.cwd(), 'content', 'lessons', lessonFolder);
     try {
       if (!fs.existsSync(lessonDir)) {
@@ -263,70 +313,64 @@ description: "Bible lesson PDFs from ${cleanYamlString(resolvedFolderTitle)}."
       // Non-blocking
     }
 
-    const publishedDate = new Date().toISOString();
-    const usedSlugs = new Set<string>();
-    const importedLessons: { slug: string; title: string; pdfUrl: string; folder: string }[] = [];
-
-    for (const item of extractedPdfs) {
-      const itemLang = resolvedLang || detectLanguageFromText(item.title) || '';
-      let baseSlug = slugify(item.title);
-      if (!baseSlug || baseSlug.length < 3) {
-        baseSlug = `lesson-${item.id.slice(0, 8)}`;
-      }
-      let lessonSlug = baseSlug;
-      let counter = 2;
-      while (usedSlugs.has(lessonSlug)) {
-        lessonSlug = `${baseSlug}-${counter}`;
-        counter++;
-      }
-      usedSlugs.add(lessonSlug);
-
-      const filename = `${lessonSlug}.mdx`;
-      const diskPath = path.join(lessonDir, filename);
-      const relPath = `content/lessons/${lessonFolder}/${filename}`;
+    for (const item of preparedLessons) {
+      const diskPath = path.join(lessonDir, item.filename);
+      const repoRelPath = `content/lessons/${item.relativePath}`;
 
       const lessonMdx = `---
-title: "${cleanYamlString(item.title)}"${itemLang ? `\nlanguage: "${cleanYamlString(itemLang)}"` : ''}
+title: "${cleanYamlString(item.title)}"${item.language ? `\nlanguage: "${cleanYamlString(item.language)}"` : ''}
 division: ${divisionRelPath}
 teacher: "Jesus Loves Ministry"
-description: "${cleanYamlString(item.title)} — Bible study PDF lesson${itemLang ? ` in ${cleanYamlString(itemLang)}` : ''}."
+description: "${cleanYamlString(item.description)}"
 publishedDate: ${publishedDate}
 pdfUrl: "${item.pdfUrl}"
 ---
 
 # ${item.title}
 
-Study notes PDF from **${resolvedFolderTitle}**${itemLang ? ` (${itemLang})` : ''}. Use the **Read Lesson** or **Download PDF** button to open the full document.
+Study notes PDF from **${resolvedFolderTitle}**${item.language ? ` (${item.language})` : ''}. Use the **Read Lesson** or **Download PDF** button to open the full document.
 `;
 
+      let wroteLocal = false;
       try {
         fs.writeFileSync(diskPath, lessonMdx, 'utf8');
-      } catch (writeErr) {
-        console.error(`Failed to write lesson ${diskPath}:`, writeErr);
+        wroteLocal = true;
+      } catch {
+        // Read-only serverless filesystem
       }
 
-      await commitToGitHubIfConfigured(
-        relPath,
+      const committedGitHub = await commitToGitHubIfConfigured(
+        repoRelPath,
         lessonMdx,
         `Import lesson PDF: ${item.title} via Tina Admin`
       );
 
-      importedLessons.push({
-        slug: `${lessonFolder}/${lessonSlug}`,
-        title: item.title,
-        pdfUrl: item.pdfUrl,
-        folder: lessonFolder,
-      });
+      if (wroteLocal || committedGitHub) {
+        persistedCount++;
+      }
+    }
+
+    if (persistedCount === 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'Could not save files on read-only server (no GITHUB_TOKEN configured). Please run this import while signed into Tina Admin.',
+        },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      importedCount: importedLessons.length,
+      importedCount: persistedCount,
       folderName: resolvedFolderTitle,
       folder: lessonFolder,
       divisionSlug,
+      divisionTitle: resolvedDivisionTitle,
+      divisionRelPath,
       language: resolvedLang || null,
-      lessons: importedLessons,
+      lessons: preparedLessons,
     });
   } catch (error: any) {
     console.error('Drive folder import route error:', error);

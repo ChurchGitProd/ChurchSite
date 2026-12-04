@@ -1655,10 +1655,19 @@ export function setupAdminEnhancements() {
     const form = modal.querySelector('#playlist-import-form') as HTMLFormElement;
     const urlInput = modal.querySelector('#playlist-url-input') as HTMLInputElement;
     const nameInput = modal.querySelector('#playlist-name-input') as HTMLInputElement;
-    const langInput = modal.querySelector('#playlist-lang-input') as HTMLSelectElement;
+    const langInput = modal.querySelector('#playlist-lang-input') as HTMLInputElement;
     const submitBtn = modal.querySelector('#submit-playlist-modal-btn') as HTMLButtonElement;
     const cancelBtn = modal.querySelector('#cancel-playlist-modal-btn') as HTMLButtonElement;
     const statusDiv = modal.querySelector('#playlist-import-status') as HTMLDivElement;
+
+    const resetControls = () => {
+      submitBtn.disabled = false;
+      cancelBtn.disabled = false;
+      urlInput.disabled = false;
+      nameInput.disabled = false;
+      langInput.disabled = false;
+      submitBtn.textContent = 'Try Again';
+    };
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1679,54 +1688,193 @@ export function setupAdminEnhancements() {
       statusDiv.style.backgroundColor = '#eff6ff';
       statusDiv.style.color = '#1d4ed8';
       statusDiv.style.border = '1px solid #bfdbfe';
-      statusDiv.textContent = 'Connecting to YouTube, fetching videos and creating records...';
+      statusDiv.textContent = 'Connecting to YouTube and fetching playlist videos...';
 
       try {
+        const hasTinaApi = Boolean(activeCms?.api?.tina);
         const res = await fetch('/api/youtube/playlist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playlistUrl, playlistName, language }),
+          body: JSON.stringify({ playlistUrl, playlistName, language, parseOnly: hasTinaApi }),
         });
         const data = await res.json();
 
-        if (data.success) {
-          statusDiv.style.backgroundColor = '#f0fdf4';
-          statusDiv.style.color = '#15803d';
-          statusDiv.style.border = '1px solid #bbf7d0';
-          statusDiv.textContent = `🎉 Success! Created playlist folder "${data.folder || data.playlistName}" with ${data.importedCount} videos. Opening folder...`;
-
-          setTimeout(() => {
-            closeModal();
-            if (data.folder) {
-              window.location.hash = `#/collections/video/~${data.folder}`;
-            }
-            window.location.reload();
-          }, 1500);
-        } else {
+        if (!data.success) {
           statusDiv.style.backgroundColor = '#fef2f2';
           statusDiv.style.color = '#b91c1c';
           statusDiv.style.border = '1px solid #fecaca';
           statusDiv.textContent = `❌ Error: ${data.error || 'Failed to import playlist'}`;
-          submitBtn.disabled = false;
-          cancelBtn.disabled = false;
-          urlInput.disabled = false;
-          nameInput.disabled = false;
-          langInput.disabled = false;
-          submitBtn.textContent = 'Try Again';
+          resetControls();
+          return;
         }
+
+        let savedCount = data.importedCount || 0;
+
+        if (hasTinaApi && Array.isArray(data.videos)) {
+          await assertTinaAuthenticated();
+          statusDiv.textContent = `Found ${data.videos.length} videos. Ensuring playlist & speaker records...`;
+
+          await saveDocumentViaTina(
+            'series',
+            `${data.seriesSlug}.md`,
+            {
+              title: data.playlistName,
+              description: `Lectures and videos from the ${data.playlistName} playlist.`,
+            },
+            { skipIfExists: true }
+          );
+
+          await saveDocumentViaTina(
+            'speaker',
+            'jesus-loves-ministry.md',
+            {
+              title: 'Jesus Loves Ministry',
+              role: 'Biblical Teaching Ministry',
+              bio: 'Proclaiming the Gospel and biblical truth through scripture lessons, teachings, and video lectures.',
+            },
+            { skipIfExists: true }
+          );
+
+          savedCount = 0;
+          for (let i = 0; i < data.videos.length; i++) {
+            const v = data.videos[i];
+            statusDiv.textContent = `Saving video ${i + 1} of ${data.videos.length} to TinaCMS: ${v.title}`;
+            await saveDocumentViaTina('video', v.relativePath, {
+              title: v.title,
+              series: data.seriesRelPath,
+              speaker: data.speakerRelPath,
+              scripture: v.scripture || 'Scripture Study',
+              duration: v.duration || '0:00',
+              recordedDate: v.recordedDate,
+              description: v.description || v.title,
+              thumbnail: v.thumbnail,
+              videoUrl: v.videoUrl,
+              ...(v.language ? { language: v.language } : {}),
+              body: buildRichTextAst(
+                v.title,
+                `Video presentation from the ${data.playlistName} playlist.`
+              ),
+            });
+            savedCount++;
+          }
+        }
+
+        statusDiv.style.backgroundColor = '#f0fdf4';
+        statusDiv.style.color = '#15803d';
+        statusDiv.style.border = '1px solid #bbf7d0';
+        statusDiv.textContent = `🎉 Success! Saved playlist folder "${data.folder || data.playlistName}" with ${savedCount} videos. Opening folder...`;
+
+        setTimeout(() => {
+          closeModal();
+          if (data.folder) {
+            window.location.hash = `#/collections/video/~/${data.folder}`;
+          }
+          window.location.reload();
+        }, 1200);
       } catch (err: any) {
         statusDiv.style.backgroundColor = '#fef2f2';
         statusDiv.style.color = '#b91c1c';
         statusDiv.style.border = '1px solid #fecaca';
-        statusDiv.textContent = `❌ Network Error: ${err.message || 'Could not reach server'}`;
-        submitBtn.disabled = false;
-        cancelBtn.disabled = false;
-        urlInput.disabled = false;
-        nameInput.disabled = false;
-        langInput.disabled = false;
-        submitBtn.textContent = 'Try Again';
+        statusDiv.textContent = `❌ Error: ${err?.message || 'Could not save videos to TinaCMS'}`;
+        resetControls();
       }
     });
+  }
+
+  function buildRichTextAst(heading: string, paragraph: string) {
+    return {
+      type: 'root',
+      children: [
+        {
+          type: 'h2',
+          children: [{ type: 'text', text: heading }],
+        },
+        {
+          type: 'p',
+          children: [{ type: 'text', text: paragraph }],
+        },
+      ],
+    };
+  }
+
+  async function assertTinaAuthenticated() {
+    const tinaApi = activeCms?.api?.tina;
+    if (!tinaApi) {
+      throw new Error('TinaCMS API is not ready yet. Please refresh and try again.');
+    }
+    if (typeof tinaApi.authProvider?.isAuthenticated === 'function') {
+      const authed = await tinaApi.authProvider.isAuthenticated();
+      if (!authed) {
+        throw new Error('Your TinaCMS session is not authenticated. Please sign in and try again.');
+      }
+    }
+    return tinaApi;
+  }
+
+  async function saveDocumentViaTina(
+    collectionName: string,
+    relativePath: string,
+    rawValues: Record<string, any>,
+    options: { skipIfExists?: boolean } = {}
+  ) {
+    const tinaApi = activeCms?.api?.tina;
+    if (!tinaApi) {
+      throw new Error('TinaCMS API is not initialized.');
+    }
+
+    const CREATE_DOCUMENT_GQL = `
+      mutation($collection: String!, $relativePath: String!, $params: DocumentMutation!) {
+        createDocument(
+          collection: $collection,
+          relativePath: $relativePath,
+          params: $params
+        ) {
+          __typename
+        }
+      }
+    `;
+    const UPDATE_DOCUMENT_GQL = `
+      mutation($collection: String!, $relativePath: String!, $params: DocumentUpdateMutation!) {
+        updateDocument(
+          collection: $collection,
+          relativePath: $relativePath,
+          params: $params
+        ) {
+          __typename
+        }
+      }
+    `;
+
+    const params = tinaApi.schema?.transformPayload
+      ? tinaApi.schema.transformPayload(collectionName, {
+          _collection: collectionName,
+          ...rawValues,
+        })
+      : { [collectionName]: rawValues };
+
+    try {
+      await tinaApi.request(CREATE_DOCUMENT_GQL, {
+        variables: {
+          collection: collectionName,
+          relativePath,
+          params,
+        },
+      });
+    } catch (err: any) {
+      const msg = String(err?.message || err || '');
+      if (/already exists/i.test(msg)) {
+        if (options.skipIfExists) return;
+        await tinaApi.request(UPDATE_DOCUMENT_GQL, {
+          variables: {
+            collection: collectionName,
+            relativePath,
+            params,
+          },
+        });
+      } else {
+        throw err;
+      }
+    }
   }
 
   function injectImportDriveFolderButton() {
@@ -1992,6 +2140,15 @@ export function setupAdminEnhancements() {
     const cancelBtn = modal.querySelector('#cancel-drive-modal-btn') as HTMLButtonElement;
     const statusDiv = modal.querySelector('#drive-import-status') as HTMLDivElement;
 
+    const resetControls = () => {
+      submitBtn.disabled = false;
+      cancelBtn.disabled = false;
+      urlInput.disabled = false;
+      nameInput.disabled = false;
+      langInput.disabled = false;
+      submitBtn.textContent = 'Try Again';
+    };
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const folderUrl = urlInput.value.trim();
@@ -2011,52 +2168,81 @@ export function setupAdminEnhancements() {
       statusDiv.style.backgroundColor = '#eff6ff';
       statusDiv.style.color = '#1d4ed8';
       statusDiv.style.border = '1px solid #bfdbfe';
-      statusDiv.textContent = 'Scanning Google Drive folder, extracting PDFs and creating lesson records...';
+      statusDiv.textContent = 'Scanning Google Drive folder and extracting PDFs...';
 
       try {
+        const hasTinaApi = Boolean(activeCms?.api?.tina);
         const res = await fetch('/api/drive/folder', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ folderUrl, folderName, language }),
+          body: JSON.stringify({ folderUrl, folderName, language, parseOnly: hasTinaApi }),
         });
         const data = await res.json();
 
-        if (data.success) {
-          statusDiv.style.backgroundColor = '#f0fdf4';
-          statusDiv.style.color = '#15803d';
-          statusDiv.style.border = '1px solid #bbf7d0';
-          statusDiv.textContent = `🎉 Success! Created folder "${data.folder}" with ${data.importedCount} PDF lessons. Opening folder...`;
-
-          setTimeout(() => {
-            closeModal();
-            if (data.folder) {
-              window.location.hash = `#/collections/lesson/~${data.folder}`;
-            }
-            window.location.reload();
-          }, 1500);
-        } else {
+        if (!data.success) {
           statusDiv.style.backgroundColor = '#fef2f2';
           statusDiv.style.color = '#b91c1c';
           statusDiv.style.border = '1px solid #fecaca';
           statusDiv.textContent = `❌ Error: ${data.error || 'Failed to import Drive folder'}`;
-          submitBtn.disabled = false;
-          cancelBtn.disabled = false;
-          urlInput.disabled = false;
-          nameInput.disabled = false;
-          langInput.disabled = false;
-          submitBtn.textContent = 'Try Again';
+          resetControls();
+          return;
         }
+
+        let savedCount = data.importedCount || 0;
+
+        if (hasTinaApi && Array.isArray(data.lessons)) {
+          await assertTinaAuthenticated();
+          statusDiv.textContent = `Found ${data.lessons.length} PDFs. Creating division & lesson records in TinaCMS...`;
+
+          await saveDocumentViaTina(
+            'division',
+            `${data.divisionSlug}.md`,
+            {
+              title: data.divisionTitle || data.folderName,
+              description: `Bible lesson PDFs from ${data.folderName}.`,
+            },
+            { skipIfExists: true }
+          );
+
+          savedCount = 0;
+          for (let i = 0; i < data.lessons.length; i++) {
+            const item = data.lessons[i];
+            statusDiv.textContent = `Saving lesson ${i + 1} of ${data.lessons.length} to TinaCMS: ${item.title}`;
+            await saveDocumentViaTina('lesson', item.relativePath, {
+              title: item.title,
+              ...(item.language ? { language: item.language } : {}),
+              division: data.divisionRelPath,
+              teacher: item.teacher || 'Jesus Loves Ministry',
+              description: item.description,
+              publishedDate: item.publishedDate,
+              pdfUrl: item.pdfUrl,
+              content: buildRichTextAst(
+                item.title,
+                `Study notes PDF from ${data.folderName}${item.language ? ` (${item.language})` : ''}. Use the Read Lesson or Download PDF button to open the full document.`
+              ),
+            });
+            savedCount++;
+          }
+        }
+
+        statusDiv.style.backgroundColor = '#f0fdf4';
+        statusDiv.style.color = '#15803d';
+        statusDiv.style.border = '1px solid #bbf7d0';
+        statusDiv.textContent = `🎉 Success! Created folder "${data.folder}" with ${savedCount} PDF lessons. Opening folder...`;
+
+        setTimeout(() => {
+          closeModal();
+          if (data.folder) {
+            window.location.hash = `#/collections/lesson/~/${data.folder}`;
+          }
+          window.location.reload();
+        }, 1200);
       } catch (err: any) {
         statusDiv.style.backgroundColor = '#fef2f2';
         statusDiv.style.color = '#b91c1c';
         statusDiv.style.border = '1px solid #fecaca';
-        statusDiv.textContent = `❌ Network Error: ${err.message || 'Could not reach server'}`;
-        submitBtn.disabled = false;
-        cancelBtn.disabled = false;
-        urlInput.disabled = false;
-        nameInput.disabled = false;
-        langInput.disabled = false;
-        submitBtn.textContent = 'Try Again';
+        statusDiv.textContent = `❌ Error: ${err?.message || 'Could not save lessons to TinaCMS'}`;
+        resetControls();
       }
     });
   }
