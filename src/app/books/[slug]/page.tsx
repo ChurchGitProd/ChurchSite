@@ -210,7 +210,7 @@ export default async function BookDetailPage({ params }: BookPageProps) {
                 abstract={(book as any).abstract}
                 subject={refTitle(book.subject)}
                 slug={params.slug}
-                pdfFile={book.pdfFile}
+                pdfFile={(book as any).pdfUrl || book.pdfFile}
               />
             </div>
           </div>

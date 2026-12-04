@@ -45,7 +45,7 @@ export default async function Books() {
       description: node.description,
       coverImage: node.coverImage,
       abstract: (node as any).abstract || null,
-      pdfFile: node.pdfFile || null,
+      pdfFile: (node as any).pdfUrl || node.pdfFile || null,
     }));
 
   // Preserve canonical display order matching the original HTML reference

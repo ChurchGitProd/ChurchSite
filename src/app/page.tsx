@@ -73,7 +73,7 @@ export default async function Home() {
     author: b.author as string,
     description: b.description as string,
     coverImage: b.coverImage as string,
-    downloadLink: (b.pdfFile as string) || `/books/${b._sys?.filename}`,
+    downloadLink: ((b as any).pdfUrl as string) || (b.pdfFile as string) || `/books/${b._sys?.filename}`,
   }));
 
   return (

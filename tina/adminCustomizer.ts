@@ -2192,7 +2192,18 @@ export function setupAdminEnhancements() {
 
         if (hasTinaApi && Array.isArray(data.lessons)) {
           await assertTinaAuthenticated();
-          statusDiv.textContent = `Found ${data.lessons.length} PDFs. Creating division & lesson records in TinaCMS...`;
+          statusDiv.textContent = `Found ${data.lessons.length} PDFs. Checking Cloudflare R2 & creating division record...`;
+
+          let r2Configured = false;
+          try {
+            const r2CheckRes = await fetch('/api/r2/presign');
+            if (r2CheckRes.ok) {
+              const r2Check = await r2CheckRes.json();
+              r2Configured = Boolean(r2Check?.configured);
+            }
+          } catch {
+            // Non-blocking fallback
+          }
 
           await saveDocumentViaTina(
             'division',
@@ -2205,8 +2216,33 @@ export function setupAdminEnhancements() {
           );
 
           savedCount = 0;
+          let r2MirroredCount = 0;
           for (let i = 0; i < data.lessons.length; i++) {
             const item = data.lessons[i];
+            let effectivePdfUrl = item.pdfUrl;
+
+            if (r2Configured && item.id) {
+              statusDiv.textContent = `Uploading PDF ${i + 1} of ${data.lessons.length} to Cloudflare R2: ${item.title}...`;
+              try {
+                const mirrorRes = await fetch('/api/r2/mirror-drive', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    driveFileId: item.id,
+                    folder: data.folder,
+                    filename: `${item.title}.pdf`,
+                  }),
+                });
+                const mirrorData = await mirrorRes.json();
+                if (mirrorRes.ok && mirrorData?.pdfUrl) {
+                  effectivePdfUrl = mirrorData.pdfUrl;
+                  if (mirrorData.mirrored) r2MirroredCount++;
+                }
+              } catch {
+                // Keep Google Drive link fallback if a single file transfer fails
+              }
+            }
+
             statusDiv.textContent = `Saving lesson ${i + 1} of ${data.lessons.length} to TinaCMS: ${item.title}`;
             await saveDocumentViaTina('lesson', item.relativePath, {
               title: item.title,
@@ -2215,7 +2251,7 @@ export function setupAdminEnhancements() {
               teacher: item.teacher || 'Jesus Loves Ministry',
               description: item.description,
               publishedDate: item.publishedDate,
-              pdfUrl: item.pdfUrl,
+              pdfUrl: effectivePdfUrl,
               content: buildRichTextAst(
                 item.title,
                 `Study notes PDF from ${data.folderName}${item.language ? ` (${item.language})` : ''}. Use the Read Lesson or Download PDF button to open the full document.`
@@ -2223,6 +2259,22 @@ export function setupAdminEnhancements() {
             });
             savedCount++;
           }
+
+          statusDiv.style.backgroundColor = '#f0fdf4';
+          statusDiv.style.color = '#15803d';
+          statusDiv.style.border = '1px solid #bbf7d0';
+          statusDiv.textContent = r2Configured
+            ? `🎉 Success! Saved folder "${data.folder}" with ${savedCount} PDF lessons (${r2MirroredCount} stored in Cloudflare R2). Opening folder...`
+            : `🎉 Success! Saved folder "${data.folder}" with ${savedCount} PDF lessons. Opening folder...`;
+
+          setTimeout(() => {
+            closeModal();
+            if (data.folder) {
+              window.location.hash = `#/collections/lesson/~/${data.folder}`;
+            }
+            window.location.reload();
+          }, 1200);
+          return;
         }
 
         statusDiv.style.backgroundColor = '#f0fdf4';

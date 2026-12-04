@@ -7,6 +7,21 @@ const ALLOWED_EXTERNAL_HOSTS = new Set([
   'images.unsplash.com',
 ]);
 
+function isPermittedExternalHost(hostname: string): boolean {
+  if (ALLOWED_EXTERNAL_HOSTS.has(hostname)) return true;
+  if (hostname.endsWith('.r2.dev')) return true;
+  const r2Public = process.env.R2_PUBLIC_URL?.trim();
+  if (r2Public) {
+    try {
+      const r2Host = new URL(r2Public).hostname.toLowerCase();
+      if (hostname === r2Host) return true;
+    } catch {
+      // Ignore invalid env URL
+    }
+  }
+  return false;
+}
+
 // Allowed file extensions
 const ALLOWED_EXTENSIONS = new Set([
   '.png',
@@ -62,7 +77,7 @@ export async function GET(request: NextRequest) {
     }
 
     const hostname = parsedUrl.hostname.toLowerCase();
-    if (!ALLOWED_EXTERNAL_HOSTS.has(hostname)) {
+    if (!isPermittedExternalHost(hostname)) {
       return NextResponse.json({ error: 'External host is not permitted' }, { status: 403 });
     }
 

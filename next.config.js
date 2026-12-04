@@ -23,6 +23,10 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'assets.tina.io',
       },
+      {
+        protocol: 'https',
+        hostname: '**.r2.dev',
+      },
     ],
   },
 }

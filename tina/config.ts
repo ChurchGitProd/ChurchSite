@@ -2,6 +2,7 @@ import { defineConfig } from "tinacms";
 import { scripturaCmsCallback, nextFreeScriptureDay } from "./adminCustomizer";
 import YouTubeUrlField from "./components/YouTubeUrlField";
 import LanguageField from "./components/LanguageField";
+import R2PdfField from "./components/R2PdfField";
 
 // Validation helper ensuring uploaded/selected document has .pdf extension or is a Google Drive link
 const validatePdfField = (val?: string) => {
@@ -160,6 +161,16 @@ export default defineConfig({
             label: "Book Monograph PDF",
             description: "Upload or select a PDF monograph file for digital download, e.g. '/uploads/hermeneutics.pdf'.",
             ui: {
+              validate: validatePdfField,
+            },
+          },
+          {
+            type: "string",
+            name: "pdfUrl",
+            label: "Cloudflare R2 / External PDF URL",
+            description: "Upload a PDF straight to Cloudflare R2 or paste an R2 / Google Drive PDF URL.",
+            ui: {
+              component: R2PdfField,
               validate: validatePdfField,
             },
           },
@@ -353,9 +364,10 @@ export default defineConfig({
           {
             type: "string",
             name: "pdfUrl",
-            label: "Google Drive / External PDF URL",
-            description: "Optional: Paste a Google Drive PDF sharing link (e.g. https://drive.google.com/file/d/.../view) or external PDF link instead of uploading a file above.",
+            label: "Cloudflare R2 / Google Drive PDF URL",
+            description: "Upload a PDF directly to Cloudflare R2, or paste an R2 / Google Drive PDF link instead of uploading to Git.",
             ui: {
+              component: R2PdfField,
               validate: validatePdfField,
             },
           },
