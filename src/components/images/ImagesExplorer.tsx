@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Globe, Image as ImageIcon } from 'lucide-react';
 import ImageCard, { ImageCardData } from './ImageCard';
+import { mergeAvailableLanguages } from '@/lib/languages';
 
 interface ImagesExplorerProps {
   images: ImageCardData[];
@@ -18,46 +19,69 @@ export default function ImagesExplorer({
   archiveTitle,
 }: ImagesExplorerProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All Images');
+  const [selectedCategory, setSelectedCategory] = useState('All Categories');
+  const [selectedLanguage, setSelectedLanguage] = useState('All Languages');
   const [currentPage, setCurrentPage] = useState(1);
 
   const displayArchiveTitle = archiveTitle || 'Image Archive';
 
-  // Categories come from the images data so CMS-managed categories appear automatically
+  // Categories come dynamically from the images data
   const allCategories = useMemo(() => {
     const set = new Set<string>();
     images.forEach((img) => {
       if (img.category) set.add(img.category);
     });
-    return Array.from(set).sort();
+    return ['All Categories', ...Array.from(set).sort()];
   }, [images]);
 
-  // Filter images based on search query and category selection
+  // Available languages dynamically derived from base ministry languages + image items
+  const availableLanguages = useMemo(
+    () => mergeAvailableLanguages(images.map((img) => img.language)),
+    [images]
+  );
+
+  // Filter images based on language, category, and search query
   const filteredImages = useMemo(() => {
     return images.filter((item) => {
-      // 1. Search Query
+      // 1. Language Filter
+      if (selectedLanguage !== 'All Languages') {
+        if (item.language !== selectedLanguage) {
+          return false;
+        }
+      }
+
+      // 2. Category Filter
+      if (selectedCategory !== 'All Categories') {
+        if (item.category !== selectedCategory) {
+          return false;
+        }
+      }
+
+      // 3. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = item.title.toLowerCase().includes(q);
         const matchesCategory = item.category.toLowerCase().includes(q);
         const matchesScripture = item.scripture.toLowerCase().includes(q);
         const matchesDescription = item.description.toLowerCase().includes(q);
+        const matchesLanguage = item.language
+          ? item.language.toLowerCase().includes(q)
+          : false;
 
-        if (!matchesTitle && !matchesCategory && !matchesScripture && !matchesDescription) {
-          return false;
-        }
-      }
-
-      // 2. Category Filter
-      if (selectedCategory !== 'All Images') {
-        if (item.category !== selectedCategory) {
+        if (
+          !matchesTitle &&
+          !matchesCategory &&
+          !matchesScripture &&
+          !matchesDescription &&
+          !matchesLanguage
+        ) {
           return false;
         }
       }
 
       return true;
     });
-  }, [images, searchQuery, selectedCategory]);
+  }, [images, searchQuery, selectedCategory, selectedLanguage]);
 
   const totalPages = Math.max(1, Math.ceil(filteredImages.length / ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -74,80 +98,180 @@ export default function ImagesExplorer({
     setCurrentPage(1);
   };
 
-  const handleCategorySelect = (category: string) => {
-    setSelectedCategory(category);
+  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedCategory(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const handleLanguageSelect = (lang: string) => {
+    setSelectedLanguage(lang);
+    setCurrentPage(1);
+  };
+
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedLanguage(e.target.value);
     setCurrentPage(1);
   };
 
   const resetAllFilters = () => {
     setSearchQuery('');
-    setSelectedCategory('All Images');
+    setSelectedCategory('All Categories');
+    setSelectedLanguage('All Languages');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || selectedCategory !== 'All Images';
+    Boolean(searchQuery.trim()) ||
+    selectedCategory !== 'All Categories' ||
+    selectedLanguage !== 'All Languages';
 
   return (
-    <>
-      {/* Search & Category Filters Bar */}
-      <section className="bg-card border-b border-border py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          {/* Category Pill Buttons */}
-          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            {['All Images', ...allCategories].map((cat) => {
-              const isActive = selectedCategory === cat;
+    <div className="space-y-4">
+      {/* 1. Categorization by Languages Bar (matching Videos & Lessons) */}
+      <section className="bg-card border border-border rounded-xl p-3.5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-tertiary shrink-0" />
+            <span className="text-xs font-bold text-primary uppercase tracking-wider">
+              Filter by Language:
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleLanguageSelect('All Languages')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all ${
+                selectedLanguage === 'All Languages'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/60'
+              }`}
+            >
+              All Languages ({images.length})
+            </button>
+            {availableLanguages.map((lang) => {
+              const count = images.filter((img) => img.language === lang).length;
               return (
                 <button
-                  key={cat}
+                  key={lang}
                   type="button"
-                  onClick={() => handleCategorySelect(cat)}
-                  className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-all cursor-pointer ${
-                    isActive
+                  onClick={() => handleLanguageSelect(lang)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-full transition-all flex items-center gap-1.5 ${
+                    selectedLanguage === lang
                       ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'bg-muted text-primary hover:bg-tertiary/15'
+                      : 'bg-muted/70 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/60'
                   }`}
                 >
-                  {cat}
+                  <span>{lang}</span>
+                  {count > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                        selectedLanguage === lang
+                          ? 'bg-primary-foreground/20 text-primary-foreground'
+                          : 'bg-card text-muted-foreground border border-border/50'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
                 </button>
               );
             })}
+          </div>
+        </div>
+      </section>
 
+      {/* 2. Search & Category / Language Filter Toolbar */}
+      <section className="bg-card border border-border rounded-xl p-4 shadow-sm">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            {/* Search Input */}
+            <div className="relative flex-1 sm:flex-initial">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                placeholder={searchPlaceholder || 'Search images, categories, languages...'}
+                className="w-full sm:w-72 pl-9 pr-4 py-2 text-xs rounded border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
+              />
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
+            </div>
+
+            {/* 1. Category Filter Dropdown */}
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={handleCategoryChange}
+                aria-label="Filter by Category"
+                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
+              >
+                {allCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 2. Language Filter Dropdown */}
+            <div className="relative">
+              <select
+                value={selectedLanguage}
+                onChange={handleLanguageChange}
+                aria-label="Filter by Language"
+                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
+              >
+                <option value="All Languages">All Languages</option>
+                {availableLanguages.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Clear Filters Button */}
             {hasActiveFilters && (
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-2.5 py-1 text-xs text-tertiary hover:text-primary transition-colors ml-1 font-medium underline"
+                className="px-2.5 py-1.5 text-xs text-tertiary hover:text-primary border border-border rounded bg-muted/60 transition-colors"
               >
                 Clear Filters
               </button>
             )}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full sm:w-64">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder={searchPlaceholder || 'Search gallery...'}
-              className="w-full pl-9 pr-4 py-2 text-xs rounded border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-            />
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
+          {/* Results Counter */}
+          <div className="text-xs text-muted-foreground self-start md:self-auto">
+            Showing <span className="font-bold text-primary">{displayedCount}</span> of{' '}
+            <span className="font-bold">{images.length}</span> images
           </div>
         </div>
       </section>
 
-      {/* Gallery Section */}
+      {/* 3. Gallery Section */}
       <section className="space-y-6 pt-4">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <h3 className="text-xl font-heading font-bold text-primary">
-            {displayArchiveTitle}
+        <div className="flex items-center justify-between border-b border-border pb-2 flex-wrap gap-2">
+          <h3 className="text-xl font-heading font-bold text-primary flex items-center gap-2">
+            <ImageIcon className="w-5 h-5 text-tertiary" />
+            <span>{displayArchiveTitle}</span>
           </h3>
-          <div className="text-xs text-muted-foreground">
-            Showing <span className="font-bold text-primary">{displayedCount}</span> of{' '}
-            <span className="font-bold">{images.length}</span> images
-          </div>
+          {(selectedLanguage !== 'All Languages' || selectedCategory !== 'All Categories') && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>Filtering by:</span>
+              {selectedLanguage !== 'All Languages' && (
+                <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
+                  {selectedLanguage}
+                </span>
+              )}
+              {selectedCategory !== 'All Categories' && (
+                <span className="px-2 py-0.5 bg-tertiary/15 text-tertiary font-bold rounded">
+                  {selectedCategory}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -161,7 +285,7 @@ export default function ImagesExplorer({
                 No images match your criteria.
               </p>
               <p className="text-xs text-muted-foreground">
-                Try adjusting your search terms or selecting another category filter.
+                Try selecting a different language, category, or clearing your search terms.
               </p>
               <button
                 type="button"
@@ -175,7 +299,7 @@ export default function ImagesExplorer({
         </div>
       </section>
 
-      {/* Pagination Controls */}
+      {/* 4. Pagination Controls */}
       {filteredImages.length > 0 && (
         <nav
           aria-label="Pagination"
@@ -220,7 +344,6 @@ export default function ImagesExplorer({
 
             <div>
               <span className="relative z-0 inline-flex rounded shadow-sm -space-x-px">
-                {/* Previous Button */}
                 <button
                   type="button"
                   aria-label="Previous Page"
@@ -231,7 +354,6 @@ export default function ImagesExplorer({
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Numeric Page Buttons */}
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
                   const isActive = page === safeCurrentPage;
                   return (
@@ -250,7 +372,6 @@ export default function ImagesExplorer({
                   );
                 })}
 
-                {/* Next Button */}
                 <button
                   type="button"
                   aria-label="Next Page"
@@ -265,6 +386,6 @@ export default function ImagesExplorer({
           </div>
         </nav>
       )}
-    </>
+    </div>
   );
 }

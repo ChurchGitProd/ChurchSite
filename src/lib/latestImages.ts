@@ -13,29 +13,34 @@ export interface GalleryImageItem {
   scripture?: string | null;
   description?: string | null;
   citation?: string | null;
+  language?: string | null;
 }
 
 export interface GalleryImageNode {
-  _sys?: { filename?: string | null } | null;
+  _sys?: { filename?: string | null; relativePath?: string | null } | null;
   title?: string | null;
   category?: { title?: string | null } | string | null;
   image?: string | null;
   scripture?: string | null;
   description?: string | null;
   citation?: string | null;
+  language?: string | null;
   dateAdded?: string | null;
   featured?: string | null;
 }
 
 function toItem(node: GalleryImageNode): GalleryImageItem {
   return {
-    slug: node._sys!.filename!,
+    slug: node._sys?.relativePath
+      ? node._sys.relativePath.replace(/\.mdx?$/, '')
+      : node._sys!.filename!,
     title: node.title,
     category: refTitle(node.category),
     image: node.image,
     scripture: node.scripture,
     description: node.description,
     citation: node.citation,
+    language: node.language || null,
   };
 }
 
@@ -45,7 +50,7 @@ export function resolveLatestImages(
   limit = 6
 ): GalleryImageItem[] {
   const usable = (nodes ?? []).filter(
-    (n): n is GalleryImageNode => Boolean(n?.title && n?._sys?.filename)
+    (n): n is GalleryImageNode => Boolean(n?.title && (n?._sys?.relativePath || n?._sys?.filename))
   );
 
   return [...usable]
@@ -66,7 +71,7 @@ export function resolveFeaturedImage(
   nodes: (GalleryImageNode | null | undefined)[] | null | undefined
 ): GalleryImageItem | null {
   const usable = (nodes ?? []).filter(
-    (n): n is GalleryImageNode => Boolean(n?.title && n?._sys?.filename)
+    (n): n is GalleryImageNode => Boolean(n?.title && (n?._sys?.relativePath || n?._sys?.filename))
   );
   if (usable.length === 0) return null;
 

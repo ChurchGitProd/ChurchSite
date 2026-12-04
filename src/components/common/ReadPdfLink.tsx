@@ -1,5 +1,9 @@
 import React from 'react';
-import { sanitizeDocumentUrl, isValidPdfUrl } from '@/lib/media';
+import {
+  sanitizeDocumentUrl,
+  isValidPdfUrl,
+  getGoogleDriveViewUrl,
+} from '@/lib/media';
 
 interface ReadPdfLinkProps {
   pdfFile?: string | null;
@@ -14,7 +18,8 @@ export default function ReadPdfLink({
   className = '',
   unavailableTitle = 'Lesson PDF is not available yet',
 }: ReadPdfLinkProps) {
-  if (!isValidPdfUrl(pdfFile)) {
+  const sanitized = sanitizeDocumentUrl(pdfFile);
+  if (!isValidPdfUrl(sanitized)) {
     return (
       <span
         aria-disabled="true"
@@ -26,9 +31,11 @@ export default function ReadPdfLink({
     );
   }
 
+  const driveViewUrl = getGoogleDriveViewUrl(sanitized);
+
   return (
     <a
-      href={sanitizeDocumentUrl(pdfFile)}
+      href={driveViewUrl || sanitized}
       target="_blank"
       rel="noopener noreferrer"
       className={className}

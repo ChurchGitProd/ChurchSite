@@ -82,11 +82,84 @@ export function sanitizeImageUrl(url?: string | null): string {
 }
 
 /**
- * Checks whether a given URL or file path points to a valid PDF file.
+ * Extracts a Google Drive file ID from common Drive sharing/preview/download URLs.
+ */
+export function extractGoogleDriveFileId(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname !== 'drive.google.com' && hostname !== 'docs.google.com') {
+      return null;
+    }
+
+    // /file/d/<ID>/view or /file/d/<ID>/preview
+    const pathMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (pathMatch?.[1]) return pathMatch[1];
+
+    // ?id=<ID> (open?id=... or uc?id=...)
+    const idParam = parsed.searchParams.get('id');
+    if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam)) {
+      return idParam;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Extracts a Google Drive folder ID from a Drive folder URL or raw ID.
+ */
+export function extractGoogleDriveFolderId(url?: string | null): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const hostname = parsed.hostname.toLowerCase();
+    if (hostname !== 'drive.google.com') return null;
+
+    const folderMatch = parsed.pathname.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+    if (folderMatch?.[1]) return folderMatch[1];
+
+    const idParam = parsed.searchParams.get('id');
+    if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam)) {
+      return idParam;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function getGoogleDriveViewUrl(url?: string | null): string | null {
+  const id = extractGoogleDriveFileId(url);
+  return id ? `https://drive.google.com/file/d/${id}/view` : null;
+}
+
+export function getGoogleDriveDownloadUrl(url?: string | null): string | null {
+  const id = extractGoogleDriveFileId(url);
+  return id ? `https://drive.google.com/uc?export=download&id=${id}` : null;
+}
+
+/**
+ * Checks whether a given URL or file path points to a valid PDF file or Google Drive PDF link.
  * Safely ignores query strings, hash anchors, and leading/trailing whitespace.
  */
 export function isValidPdfUrl(url?: string | null): boolean {
   if (!url || typeof url !== 'string') return false;
+  if (extractGoogleDriveFileId(url)) return true;
   const clean = url.split('?')[0].split('#')[0].toLowerCase().trim();
   return clean.endsWith('.pdf');
 }

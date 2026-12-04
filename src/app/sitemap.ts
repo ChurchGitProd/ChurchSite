@@ -41,7 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const res = await (client.queries as any)[connection]();
       const edges = res?.data?.[connection]?.edges || [];
       for (const edge of edges) {
-        const slug = edge?.node?._sys?.filename;
+        const rel = edge?.node?._sys?.relativePath;
+        const slug = rel ? rel.replace(/\.mdx?$/, '') : edge?.node?._sys?.filename;
         if (slug) {
           routes.push({
             url: `${BASE_URL}${base}/${slug}`,

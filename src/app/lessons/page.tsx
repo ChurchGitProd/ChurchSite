@@ -32,13 +32,14 @@ export default async function Lessons() {
     .map((edge) => edge?.node)
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
-      slug: node._sys.filename,
+      slug: node._sys.relativePath.replace(/\.mdx?$/, ''),
       title: node.title,
-      reference: `${node.book} ${node.chapters}`,
+      reference: [node.book, node.chapters].filter(Boolean).join(' '),
       division: refTitle(node.division),
-      teacher: node.teacher,
+      teacher: node.teacher || '',
       description: node.description,
-      pdfFile: node.pdfFile || null,
+      pdfFile: (node as any).pdfUrl || node.pdfFile || null,
+      language: (node as any).language || null,
     }));
 
   // Spotlight shows the lesson holding featured position 1 on its document

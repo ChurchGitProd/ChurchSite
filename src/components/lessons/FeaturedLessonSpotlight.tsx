@@ -31,9 +31,16 @@ export default function FeaturedLessonSpotlight({
         />
       </div>
       <div className="w-full md:w-1/2 space-y-3">
-        <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest">
-          {badge || 'Featured Lesson'}
-        </span>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest">
+            {badge || 'Featured Lesson'}
+          </span>
+          {lesson.language && (
+            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary text-primary-foreground">
+              {lesson.language}
+            </span>
+          )}
+        </div>
         <h2 className="text-xl font-heading font-bold text-primary">
           <Link
             href={`/lessons/${lesson.slug}`}

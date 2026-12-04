@@ -3,12 +3,16 @@ import { scripturaCmsCallback, nextFreeScriptureDay } from "./adminCustomizer";
 import YouTubeUrlField from "./components/YouTubeUrlField";
 import LanguageField from "./components/LanguageField";
 
-// Validation helper ensuring uploaded/selected document has .pdf extension
+// Validation helper ensuring uploaded/selected document has .pdf extension or is a Google Drive link
 const validatePdfField = (val?: string) => {
   if (!val) return undefined;
-  const clean = String(val).split('?')[0].split('#')[0].toLowerCase().trim();
+  const raw = String(val).trim();
+  if (/^https?:\/\/(drive|docs)\.google\.com\//i.test(raw)) {
+    return undefined;
+  }
+  const clean = raw.split('?')[0].split('#')[0].toLowerCase().trim();
   if (!clean.endsWith('.pdf')) {
-    return 'Please select or upload a valid PDF document (.pdf extension required).';
+    return 'Please select or upload a valid PDF document (.pdf extension or Google Drive PDF link required).';
   }
   return undefined;
 };
@@ -223,7 +227,7 @@ export default defineConfig({
         path: "content/lessons",
         format: "mdx",
         match: {
-          include: "*",
+          include: "**/*",
           exclude: "index",
         },
         ui: {
@@ -247,15 +251,22 @@ export default defineConfig({
           },
           {
             type: "string",
+            name: "language",
+            label: "Language",
+            ui: {
+              component: LanguageField,
+            },
+            description: "Select from suggestions or type any custom language (e.g. Nepali, Kannada, etc.).",
+          },
+          {
+            type: "string",
             name: "book",
             label: "Book of the Bible",
-            required: true,
           },
           {
             type: "string",
             name: "chapters",
             label: "Chapters",
-            required: true,
           },
           {
             type: "string",
@@ -276,23 +287,21 @@ export default defineConfig({
             type: "string",
             name: "teacher",
             label: "Teacher / Author",
-            required: true,
           },
           {
             type: "reference",
             name: "division",
-            label: "Biblical Division",
+            label: "Biblical Division / Series",
             collections: ["division"],
             required: true,
             description:
-              "Pick the lesson's division. To add or remove options, open the 'Biblical Divisions' collection in the left sidebar and create or delete a division.",
+              "Pick the lesson's division or series. To add or remove options, open the 'Biblical Divisions' collection in the left sidebar and create or delete a division.",
           },
           {
             type: "string",
             name: "difficulty",
             label: "Difficulty Level",
             options: ["beginner", "intermediate", "advanced"],
-            required: true,
           },
           {
             type: "string",
@@ -335,8 +344,17 @@ export default defineConfig({
           {
             type: "image",
             name: "pdfFile",
-            label: "Lesson PDF",
-            description: "Upload or select the lesson PDF. The \"Read Lesson\" button opens it in a new browser tab.",
+            label: "Lesson PDF (Upload)",
+            description: "Upload or select a .pdf file via Tina Media. The \"Read Lesson\" button opens it in a new browser tab.",
+            ui: {
+              validate: validatePdfField,
+            },
+          },
+          {
+            type: "string",
+            name: "pdfUrl",
+            label: "Google Drive / External PDF URL",
+            description: "Optional: Paste a Google Drive PDF sharing link (e.g. https://drive.google.com/file/d/.../view) or external PDF link instead of uploading a file above.",
             ui: {
               validate: validatePdfField,
             },
@@ -703,7 +721,7 @@ export default defineConfig({
         path: "content/images",
         format: "mdx",
         match: {
-          include: "*",
+          include: "**/*",
           exclude: "index",
         },
         ui: {
@@ -724,6 +742,15 @@ export default defineConfig({
             name: "title",
             label: "Title",
             required: true,
+          },
+          {
+            type: "string",
+            name: "language",
+            label: "Language",
+            ui: {
+              component: LanguageField,
+            },
+            description: "Select from suggestions or type any custom language (matching the Videos section).",
           },
           {
             type: "reference",

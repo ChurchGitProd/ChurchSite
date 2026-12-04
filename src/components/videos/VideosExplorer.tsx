@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, ChevronLeft, ChevronRight, Globe, ListVideo } from 'lucide-react';
 import VideoCard, { VideoCardData } from './VideoCard';
+import { mergeAvailableLanguages } from '@/lib/languages';
 
 interface VideosExplorerProps {
   videos: VideoCardData[];
@@ -11,15 +12,6 @@ interface VideosExplorerProps {
 }
 
 const ITEMS_PER_PAGE = 6;
-const BASE_MINISTRY_LANGUAGES = [
-  'Nepali',
-  'Kannada',
-  'English',
-  'Tamil',
-  'Telugu',
-  'Hindi',
-  'Malayalam',
-] as const;
 
 export default function VideosExplorer({
   videos,
@@ -43,10 +35,10 @@ export default function VideosExplorer({
   );
 
   // Available languages dynamically derived from base list + whatever languages exist in videos
-  const availableLanguages = useMemo(() => {
-    const fromVideos = videos.map((v) => v.language).filter(Boolean) as string[];
-    return Array.from(new Set([...BASE_MINISTRY_LANGUAGES, ...fromVideos])).filter(Boolean);
-  }, [videos]);
+  const availableLanguages = useMemo(
+    () => mergeAvailableLanguages(videos.map((v) => v.language)),
+    [videos]
+  );
 
   // Filter videos based on search, playlist, and language
   const filteredVideos = useMemo(() => {

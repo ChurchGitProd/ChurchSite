@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import dns from 'dns';
-import { extractYouTubePlaylistId, formatIsoDuration } from '@/lib/youtube';
+import { extractYouTubePlaylistId } from '@/lib/youtube';
+import { detectLanguageFromText } from '@/lib/languages';
+import {
+  commitToGitHubIfConfigured,
+  slugifyContentName as slugify,
+  cleanYamlString,
+} from '@/lib/githubCommit';
 
 // Prioritize IPv4 to avoid Undici IPv6 connect timeouts on Windows networks
 if (typeof dns.setDefaultResultOrder === 'function') {
@@ -19,92 +25,6 @@ interface ExtractedVideo {
   duration: string;
   thumbnail: string;
   videoUrl: string;
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-function cleanYamlString(str: string): string {
-  return str.replace(/"/g, '\\"').replace(/\n/g, ' ').trim();
-}
-
-/**
- * Auto-detects language from playlist or video title in English or native script
- */
-function detectLanguageFromText(text?: string | null): string | null {
-  if (!text || typeof text !== 'string') return null;
-  const lower = text.toLowerCase();
-  if (lower.includes('nepali') || text.includes('नेपाली')) return 'Nepali';
-  if (lower.includes('kannada') || text.includes('ಕನ್ನಡ')) return 'Kannada';
-  if (lower.includes('tamil') || text.includes('தமிழ்')) return 'Tamil';
-  if (lower.includes('telugu') || text.includes('తెలుగు')) return 'Telugu';
-  if (lower.includes('hindi') || text.includes('हिंदी') || text.includes('हिन्दी')) return 'Hindi';
-  if (lower.includes('malayalam') || text.includes('മലയാളം')) return 'Malayalam';
-  if (lower.includes('english')) return 'English';
-  return null;
-}
-
-/**
- * Commits a file to GitHub repository if GITHUB_TOKEN is available.
- */
-async function commitToGitHubIfConfigured(
-  filePath: string,
-  content: string,
-  commitMessage: string
-): Promise<boolean> {
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) return false;
-
-  const repo = process.env.GITHUB_REPOSITORY || 'ChurchGitProd/ChurchSite';
-  const branch = process.env.NEXT_PUBLIC_TINA_BRANCH || 'main';
-  const apiUrl = `https://api.github.com/repos/${repo}/contents/${filePath}`;
-
-  try {
-    let sha: string | undefined;
-    // Check if file already exists on GitHub to obtain its SHA
-    const checkRes = await fetch(`${apiUrl}?ref=${branch}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github.v3+json',
-        'User-Agent': 'Jesus-Loves-Ministry-CMS',
-      },
-    });
-
-    if (checkRes.ok) {
-      const existingData = await checkRes.json();
-      sha = existingData.sha;
-    }
-
-    const body: Record<string, any> = {
-      message: commitMessage,
-      content: Buffer.from(content, 'utf8').toString('base64'),
-      branch,
-    };
-    if (sha) {
-      body.sha = sha;
-    }
-
-    const putRes = await fetch(apiUrl, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json',
-        'User-Agent': 'Jesus-Loves-Ministry-CMS',
-      },
-      body: JSON.stringify(body),
-    });
-
-    return putRes.ok;
-  } catch {
-    return false;
-  }
 }
 
 export async function POST(req: NextRequest) {

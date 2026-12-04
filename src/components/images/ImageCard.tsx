@@ -10,6 +10,7 @@ export interface ImageCardData {
   image: string;
   date?: string | null;
   citation?: string | null;
+  language?: string | null;
 }
 
 interface ImageCardProps {
@@ -28,10 +29,25 @@ export default function ImageCard({ image }: ImageCardProps) {
         <span className="absolute top-3 left-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-1 rounded shadow-sm">
           {image.category}
         </span>
+        {image.language && (
+          <span className="absolute top-3 right-3 bg-primary/85 text-primary-foreground backdrop-blur-sm text-[10px] font-bold uppercase px-2 py-1 rounded shadow-sm">
+            {image.language}
+          </span>
+        )}
       </Link>
 
       <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
         <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest truncate">
+              {image.category}
+            </span>
+            {image.language && (
+              <span className="text-[9px] font-semibold text-muted-foreground uppercase px-1.5 py-0.5 bg-muted rounded border border-border/50 shrink-0">
+                {image.language}
+              </span>
+            )}
+          </div>
           <Link href={`/images/${image.slug}`}>
             <h4 className="font-heading font-bold text-base text-primary group-hover:text-tertiary transition-colors">
               {image.title}

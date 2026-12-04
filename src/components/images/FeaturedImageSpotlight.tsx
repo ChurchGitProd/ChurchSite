@@ -41,9 +41,16 @@ export default function FeaturedImageSpotlight({
 
         {/* Right Column: Metadata & Actions (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest block">
-            {badge || 'Featured Spotlight'}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest">
+              {badge || 'Featured Spotlight'}
+            </span>
+            {item.language && (
+              <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary text-primary-foreground">
+                {item.language}
+              </span>
+            )}
+          </div>
           <h2 className="text-2xl font-heading font-bold text-primary leading-tight">
             {item.title}
           </h2>

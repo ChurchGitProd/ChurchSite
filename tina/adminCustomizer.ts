@@ -1729,6 +1729,338 @@ export function setupAdminEnhancements() {
     });
   }
 
+  function injectImportDriveFolderButton() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#/collections/lesson') || hash.includes('/new') || hash.includes('.md')) {
+      return;
+    }
+
+    const allButtons = Array.from(document.querySelectorAll('a, button'));
+    const addFileBtn = allButtons.find((el) => {
+      const text = el.textContent || '';
+      const href = (el as HTMLAnchorElement).href || '';
+      return /add file/i.test(text) || href.includes('/collections/lesson/new');
+    });
+
+    if (!addFileBtn || !addFileBtn.parentElement) return;
+    if (document.getElementById('tina-import-drive-btn')) return;
+
+    const btnContainer = addFileBtn.parentElement;
+    const driveBtn = document.createElement('button');
+    driveBtn.id = 'tina-import-drive-btn';
+    driveBtn.type = 'button';
+    driveBtn.innerHTML = `
+      <svg style="width: 14px; height: 14px; fill: currentColor; margin-right: 6px; display: inline-block; vertical-align: -2px;" viewBox="0 0 24 24">
+        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+      </svg>
+      Import Drive Folder
+    `;
+    driveBtn.title = 'Import all PDF lessons from a Google Drive folder';
+    driveBtn.style.cssText = `
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #1d4b8a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid #163b6c;
+      cursor: pointer;
+      margin-right: 8px;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    `;
+
+    driveBtn.addEventListener('mouseenter', () => {
+      driveBtn.style.backgroundColor = '#163b6c';
+    });
+    driveBtn.addEventListener('mouseleave', () => {
+      driveBtn.style.backgroundColor = '#1d4b8a';
+    });
+
+    driveBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      openDriveImportModal();
+    });
+
+    btnContainer.insertBefore(driveBtn, addFileBtn);
+  }
+
+  function openDriveImportModal() {
+    if (document.getElementById('tina-drive-import-modal')) return;
+
+    const modal = document.createElement('div');
+    modal.id = 'tina-drive-import-modal';
+    modal.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: inherit;
+      box-sizing: border-box;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background: #ffffff;
+        border-radius: 12px;
+        max-width: 520px;
+        width: 100%;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        border: 1px solid #cbd5e1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      ">
+        <div style="
+          background: linear-gradient(135deg, #0e2646 0%, #163b6c 100%);
+          padding: 20px 24px;
+          color: #ffffff;
+          position: relative;
+          border-bottom: 2px solid #c8a46a;
+        ">
+          <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+            <span>📄</span> Import Google Drive PDF Folder
+          </h3>
+          <p style="margin: 0; font-size: 12px; color: #dfbe87; line-height: 1.4;">
+            Automatically creates a folder under Bible Lessons and generates a lesson record for every PDF inside.
+          </p>
+          <button id="close-drive-modal-btn" type="button" style="
+            position: absolute;
+            top: 18px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #ffffff;
+            font-size: 18px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          ">✕</button>
+        </div>
+
+        <div style="padding: 24px; box-sizing: border-box;">
+          <form id="drive-import-form" style="display: flex; flex-direction: column; gap: 16px; margin: 0;">
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                Google Drive Folder Link <span style="color: #e11d48;">*</span>
+              </label>
+              <input
+                type="url"
+                id="drive-url-input"
+                required
+                placeholder="https://drive.google.com/drive/folders/..."
+                style="
+                  width: 100%;
+                  padding: 10px 12px;
+                  font-size: 13px;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  box-sizing: border-box;
+                  outline: none;
+                "
+              />
+              <span style="display: block; font-size: 11px; color: #64748b; margin-top: 4px;">
+                Folder sharing must be set to "Anyone with the link" (Viewer).
+              </span>
+            </div>
+
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                Folder / Series Name <span style="font-weight: 400; color: #64748b;">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                id="drive-name-input"
+                placeholder="Leave blank to use the Google Drive folder name"
+                style="
+                  width: 100%;
+                  padding: 10px 12px;
+                  font-size: 13px;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  box-sizing: border-box;
+                  outline: none;
+                "
+              />
+            </div>
+
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                Language <span style="font-weight: 400; color: #64748b;">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                list="drive-modal-languages-list"
+                id="drive-lang-input"
+                placeholder="Select suggestion or type any language (e.g. Kannada, Nepali...)"
+                style="
+                  width: 100%;
+                  padding: 10px 12px;
+                  font-size: 13px;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  box-sizing: border-box;
+                  outline: none;
+                  background: #ffffff;
+                "
+              />
+              <datalist id="drive-modal-languages-list">
+                <option value="Nepali">
+                <option value="Kannada">
+                <option value="English">
+                <option value="Tamil">
+                <option value="Telugu">
+                <option value="Hindi">
+                <option value="Malayalam">
+              </datalist>
+              <span style="display: block; font-size: 11px; color: #64748b; margin-top: 4px;">
+                Select from suggestions or type any custom language. Leave blank to auto-detect from folder name.
+              </span>
+            </div>
+
+            <div id="drive-import-status" style="display: none; padding: 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;"></div>
+
+            <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px;">
+              <button
+                type="button"
+                id="cancel-drive-modal-btn"
+                style="
+                  padding: 9px 16px;
+                  font-size: 13px;
+                  font-weight: 500;
+                  color: #475569;
+                  background: #f1f5f9;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  cursor: pointer;
+                "
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                id="submit-drive-modal-btn"
+                style="
+                  padding: 9px 18px;
+                  font-size: 13px;
+                  font-weight: 600;
+                  color: #ffffff;
+                  background: #1d4b8a;
+                  border: 1px solid #163b6c;
+                  border-radius: 6px;
+                  cursor: pointer;
+                  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+                "
+              >
+                Import PDF Folder 🚀
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.remove();
+    modal.querySelector('#close-drive-modal-btn')?.addEventListener('click', closeModal);
+    modal.querySelector('#cancel-drive-modal-btn')?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    const form = modal.querySelector('#drive-import-form') as HTMLFormElement;
+    const urlInput = modal.querySelector('#drive-url-input') as HTMLInputElement;
+    const nameInput = modal.querySelector('#drive-name-input') as HTMLInputElement;
+    const langInput = modal.querySelector('#drive-lang-input') as HTMLInputElement;
+    const submitBtn = modal.querySelector('#submit-drive-modal-btn') as HTMLButtonElement;
+    const cancelBtn = modal.querySelector('#cancel-drive-modal-btn') as HTMLButtonElement;
+    const statusDiv = modal.querySelector('#drive-import-status') as HTMLDivElement;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const folderUrl = urlInput.value.trim();
+      const folderName = nameInput.value.trim();
+      const language = langInput.value.trim();
+
+      if (!folderUrl) return;
+
+      submitBtn.disabled = true;
+      cancelBtn.disabled = true;
+      urlInput.disabled = true;
+      nameInput.disabled = true;
+      langInput.disabled = true;
+      submitBtn.textContent = 'Importing... ⏳';
+
+      statusDiv.style.display = 'block';
+      statusDiv.style.backgroundColor = '#eff6ff';
+      statusDiv.style.color = '#1d4ed8';
+      statusDiv.style.border = '1px solid #bfdbfe';
+      statusDiv.textContent = 'Scanning Google Drive folder, extracting PDFs and creating lesson records...';
+
+      try {
+        const res = await fetch('/api/drive/folder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folderUrl, folderName, language }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          statusDiv.style.backgroundColor = '#f0fdf4';
+          statusDiv.style.color = '#15803d';
+          statusDiv.style.border = '1px solid #bbf7d0';
+          statusDiv.textContent = `🎉 Success! Created folder "${data.folder}" with ${data.importedCount} PDF lessons. Opening folder...`;
+
+          setTimeout(() => {
+            closeModal();
+            if (data.folder) {
+              window.location.hash = `#/collections/lesson/~${data.folder}`;
+            }
+            window.location.reload();
+          }, 1500);
+        } else {
+          statusDiv.style.backgroundColor = '#fef2f2';
+          statusDiv.style.color = '#b91c1c';
+          statusDiv.style.border = '1px solid #fecaca';
+          statusDiv.textContent = `❌ Error: ${data.error || 'Failed to import Drive folder'}`;
+          submitBtn.disabled = false;
+          cancelBtn.disabled = false;
+          urlInput.disabled = false;
+          nameInput.disabled = false;
+          langInput.disabled = false;
+          submitBtn.textContent = 'Try Again';
+        }
+      } catch (err: any) {
+        statusDiv.style.backgroundColor = '#fef2f2';
+        statusDiv.style.color = '#b91c1c';
+        statusDiv.style.border = '1px solid #fecaca';
+        statusDiv.textContent = `❌ Network Error: ${err.message || 'Could not reach server'}`;
+        submitBtn.disabled = false;
+        cancelBtn.disabled = false;
+        urlInput.disabled = false;
+        nameInput.disabled = false;
+        langInput.disabled = false;
+        submitBtn.textContent = 'Try Again';
+      }
+    });
+  }
+
   function checkUI() {
     injectMobileBarAndOverlay();
     injectSidebarHeader();
@@ -1736,6 +2068,7 @@ export function setupAdminEnhancements() {
     renderCustomDashboard();
     attachYouTubeDurationSafeguard();
     injectAddPlaylistButton();
+    injectImportDriveFolderButton();
   }
 
   window.addEventListener("keydown", function (e) {

@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import DownloadButton from '@/components/common/DownloadButton';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
-import { ArrowLeft, BookOpen, Download, Calendar, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Calendar, FileText, Globe } from 'lucide-react';
 import { client } from '../../../../tina/__generated__/client';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { sanitizeImageUrl } from '@/lib/media';
@@ -13,8 +13,18 @@ import { refTitle } from '@/lib/featured';
 
 interface ImagePageProps {
   params: {
-    slug: string;
+    slug: string[] | string;
   };
+}
+
+function resolveRelativePath(slug: string[] | string): string {
+  const parts = Array.isArray(slug) ? slug : [slug];
+  const joined = parts.join('/');
+  return joined.endsWith('.mdx') ? joined : `${joined}.mdx`;
+}
+
+function resolveSlugString(slug: string[] | string): string {
+  return Array.isArray(slug) ? slug.join('/') : slug;
 }
 
 export async function generateStaticParams() {
@@ -22,9 +32,13 @@ export async function generateStaticParams() {
     const res = await client.queries.bibleImageConnection();
     const edges = res.data.bibleImageConnection.edges || [];
     return edges
-      .map((edge) => edge?.node?._sys.filename)
-      .filter((filename): filename is string => Boolean(filename))
-      .map((slug) => ({ slug }));
+      .map((edge) => {
+        const rel = edge?.node?._sys.relativePath;
+        if (!rel) return null;
+        const slug = rel.replace(/\.mdx?$/, '').split('/');
+        return { slug };
+      })
+      .filter((item): item is { slug: string[] } => Boolean(item));
   } catch {
     return [];
   }
@@ -33,18 +47,34 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: { slug: string[] | string };
 }) {
   try {
-    const res = await client.queries.bibleImage({
-      relativePath: `${params.slug}.mdx`,
-    });
-    const d = res.data.bibleImage;
+    const relPath = resolveRelativePath(params.slug);
+    let d: any;
+    try {
+      const res = await client.queries.bibleImage({ relativePath: relPath });
+      d = res.data.bibleImage;
+    } catch {
+      const targetFilename = Array.isArray(params.slug)
+        ? params.slug[params.slug.length - 1]
+        : params.slug;
+      const conn = await client.queries.bibleImageConnection();
+      const match = conn.data.bibleImageConnection.edges?.find(
+        (e) => e?.node?._sys.filename === targetFilename
+      );
+      if (match?.node?._sys.relativePath) {
+        const res = await client.queries.bibleImage({
+          relativePath: match.node._sys.relativePath,
+        });
+        d = res.data.bibleImage;
+      }
+    }
     return {
-        title: d?.title,
-        description: d?.description,
-        openGraph: d?.image ? { images: [absUrl(d.image) as string] } : undefined,
-      };
+      title: d?.title,
+      description: d?.description,
+      openGraph: d?.image ? { images: [absUrl(d.image) as string] } : undefined,
+    };
   } catch {
     return {};
   }
@@ -53,10 +83,32 @@ export async function generateMetadata({
 export default async function ImageDetailPage({ params }: ImagePageProps) {
   let imageRes;
   let pageRes;
+  const relPath = resolveRelativePath(params.slug);
+  const slugPath = resolveSlugString(params.slug);
 
   try {
     [imageRes, pageRes] = await Promise.all([
-      client.queries.bibleImage({ relativePath: `${params.slug}.mdx` }, { fetchOptions: { cache: 'no-store' } }),
+      client.queries
+        .bibleImage({ relativePath: relPath }, { fetchOptions: { cache: 'no-store' } })
+        .catch(async () => {
+          const targetFilename = Array.isArray(params.slug)
+            ? params.slug[params.slug.length - 1]
+            : params.slug;
+          const conn = await client.queries.bibleImageConnection(
+            {},
+            { fetchOptions: { cache: 'no-store' } }
+          );
+          const match = conn.data.bibleImageConnection.edges?.find(
+            (e) => e?.node?._sys.filename === targetFilename
+          );
+          if (match?.node?._sys.relativePath) {
+            return client.queries.bibleImage(
+              { relativePath: match.node._sys.relativePath },
+              { fetchOptions: { cache: 'no-store' } }
+            );
+          }
+          throw new Error('Image not found');
+        }),
       client.queries.images({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
     ]);
   } catch {
@@ -70,7 +122,9 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
     notFound();
   }
 
-  const filename = `${params.slug}.png`;
+  const language: string | null = (image as any).language || null;
+  const leafSlug = slugPath.split('/').pop() || 'image';
+  const filename = `${leafSlug}.png`;
   const fallbackImage =
     'https://uxmagic.blob.core.windows.net/public/agent-images/hero_bible-1782719363350-90sctq9ygv4.png';
   const displayImage = image.image || fallbackImage;
@@ -96,8 +150,9 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
           '@type': 'ImageObject',
           name: image.title,
           caption: image.description || undefined,
-          url: `${SITE_URL}/images/${params.slug}`,
+          url: `${SITE_URL}/images/${slugPath}`,
           contentUrl: absUrl(image.image),
+          inLanguage: language || undefined,
           creditText: image.citation || undefined,
         }}
       />
@@ -150,9 +205,17 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
           {/* Details & Metadata Information */}
           <div className="p-6 sm:p-8 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest px-2.5 py-1 bg-tertiary/10 rounded">
-                {refTitle(image.category)}
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                {language && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-primary text-primary-foreground shadow-sm">
+                    <Globe className="w-3 h-3" />
+                    <span>{language}</span>
+                  </span>
+                )}
+                <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest px-2.5 py-1 bg-tertiary/10 rounded">
+                  {refTitle(image.category)}
+                </span>
+              </div>
               <span className="text-xs font-semibold text-primary px-2.5 py-0.5 border border-border rounded">
                 {image.scripture}
               </span>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { sanitizeDocumentUrl } from '@/lib/media';
+import { sanitizeDocumentUrl, getGoogleDriveDownloadUrl } from '@/lib/media';
 
 interface DownloadButtonProps {
   url?: string;
@@ -44,13 +44,16 @@ export default function DownloadButton({
   }
 
   // Determine effective target
+  const driveDownloadUrl = getGoogleDriveDownloadUrl(sanitizedTarget);
   const isLocalPath =
     sanitizedTarget.startsWith('/') ||
     sanitizedTarget.startsWith('uploads/') ||
     sanitizedTarget.startsWith('documents/');
 
   let downloadHref: string;
-  if (isLocalPath) {
+  if (driveDownloadUrl) {
+    downloadHref = driveDownloadUrl;
+  } else if (isLocalPath) {
     // Direct static CDN link ensures large files (up to 100MB+) download reliably without serverless function limits
     downloadHref = sanitizedTarget.startsWith('/') ? sanitizedTarget : `/${sanitizedTarget}`;
   } else {
@@ -64,7 +67,9 @@ export default function DownloadButton({
   return (
     <a
       href={downloadHref}
-      download={filename || true}
+      download={driveDownloadUrl ? undefined : filename || true}
+      target={driveDownloadUrl ? '_blank' : undefined}
+      rel={driveDownloadUrl ? 'noopener noreferrer' : undefined}
       aria-label={ariaLabel}
       title={title}
       className={className}
