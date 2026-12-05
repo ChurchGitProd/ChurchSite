@@ -7,6 +7,7 @@ import ImagesExplorer from '@/components/images/ImagesExplorer';
 import { ImageCardData } from '@/components/images/ImageCard';
 import { refTitle } from '@/lib/featured';
 import { resolveFeaturedImage } from '@/lib/latestImages';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 export const metadata = {
@@ -17,16 +18,17 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Images() {
-  const [imagesPageData, bibleImageConnectionData] = await Promise.all([
+  const [imagesPageData, rawNodes] = await Promise.all([
     client.queries.images({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    client.queries.bibleImageConnection({}, { fetchOptions: { cache: 'no-store' } }),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bibleImageConnection(vars, { fetchOptions: { cache: 'no-store' } }),
+      'bibleImageConnection'
+    ),
   ]);
 
   const data = imagesPageData.data.images;
-  const rawEdges = bibleImageConnectionData.data.bibleImageConnection.edges || [];
 
-  const allImages: ImageCardData[] = rawEdges
-    .map((edge) => edge?.node)
+  const allImages: ImageCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
       slug: node._sys.relativePath.replace(/\.mdx?$/, ''),
@@ -116,7 +118,7 @@ export default async function Images() {
           scriptureLabel={data.featuredImage?.scriptureLabel}
           downloadButtonText={data.featuredImage?.downloadButtonText}
           citationButtonText={data.featuredImage?.citationButtonText}
-          item={resolveFeaturedImage(rawEdges.map((e) => e?.node))}
+          item={resolveFeaturedImage(rawNodes)}
         />
 
         {/* Search & Category Explorer */}

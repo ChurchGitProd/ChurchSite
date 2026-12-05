@@ -9,6 +9,7 @@ import BookDetailActions from '@/components/books/BookDetailActions';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
 import { refTitle } from '@/lib/featured';
 import { sanitizeImageUrl } from '@/lib/media';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../../tina/__generated__/client';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 
@@ -20,10 +21,12 @@ interface BookPageProps {
 
 export async function generateStaticParams() {
   try {
-    const res = await client.queries.bookConnection();
-    const edges = res.data.bookConnection.edges || [];
-    return edges
-      .map((edge) => edge?.node?._sys.filename)
+    const nodes = await fetchAllConnectionNodes(
+      (vars) => client.queries.bookConnection(vars),
+      'bookConnection'
+    );
+    return nodes
+      .map((node) => node?._sys?.filename)
       .filter((filename): filename is string => Boolean(filename))
       .map((slug) => ({ slug }));
   } catch {

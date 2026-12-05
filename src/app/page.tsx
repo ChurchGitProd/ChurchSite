@@ -16,12 +16,13 @@ import { resolveFeaturedLessons } from '@/lib/featuredLessons';
 import { resolveLatestReferences } from '@/lib/latestReferences';
 import { resolveLatestImages } from '@/lib/latestImages';
 import { resolveFeaturedBooks } from '@/lib/featuredPublications';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from "../../tina/__generated__/client";
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [homeData, zoomInfoData, videoConnectionData, lessonConnectionData, bibleReferenceConnectionData, bibleImageConnectionData, bookConnectionData] = await Promise.all([
+  const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] = await Promise.all([
     client.queries.home(
       { relativePath: "index.md" },
       { fetchOptions: { cache: "no-store" } }
@@ -30,44 +31,34 @@ export default async function Home() {
       { relativePath: "index.md" },
       { fetchOptions: { cache: "no-store" } }
     ).catch(() => null),
-    client.queries.videoConnection(
-      {},
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
-    client.queries.lessonConnection(
-      {},
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
-    client.queries.bibleReferenceConnection(
-      {},
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
-    client.queries.bibleImageConnection(
-      {},
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
-    client.queries.bookConnection(
-      {},
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.videoConnection(vars, { fetchOptions: { cache: "no-store" } }),
+      "videoConnection"
+    ).catch(() => []),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.lessonConnection(vars, { fetchOptions: { cache: "no-store" } }),
+      "lessonConnection"
+    ).catch(() => []),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bibleReferenceConnection(vars, { fetchOptions: { cache: "no-store" } }),
+      "bibleReferenceConnection"
+    ).catch(() => []),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bibleImageConnection(vars, { fetchOptions: { cache: "no-store" } }),
+      "bibleImageConnection"
+    ).catch(() => []),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bookConnection(vars, { fetchOptions: { cache: "no-store" } }),
+      "bookConnection"
+    ).catch(() => []),
   ]);
   const data = homeData.data.home;
   const seminar = resolveUpcomingZoomSeminar(zoomInfoData?.data?.zoomInfo);
-  const featuredVideos = resolveFeaturedVideos(
-    videoConnectionData?.data?.videoConnection?.edges?.map((edge) => edge?.node)
-  );
-  const featuredLessons = resolveFeaturedLessons(
-    lessonConnectionData?.data?.lessonConnection?.edges?.map((edge) => edge?.node)
-  );
-  const latestReferences = resolveLatestReferences(
-    bibleReferenceConnectionData?.data?.bibleReferenceConnection?.edges?.map((edge) => edge?.node)
-  );
-  const galleryImages = resolveLatestImages(
-    bibleImageConnectionData?.data?.bibleImageConnection?.edges?.map((edge) => edge?.node)
-  );
-  const featuredBooks = resolveFeaturedBooks(
-    bookConnectionData?.data?.bookConnection?.edges?.map((edge) => edge?.node)
-  ).map((b) => ({
+  const featuredVideos = resolveFeaturedVideos(videoNodes);
+  const featuredLessons = resolveFeaturedLessons(lessonNodes);
+  const latestReferences = resolveLatestReferences(bibleReferenceNodes);
+  const galleryImages = resolveLatestImages(bibleImageNodes);
+  const featuredBooks = resolveFeaturedBooks(bookNodes).map((b) => ({
     badge: 'Book Highlight',
     title: b.title,
     author: b.author as string,

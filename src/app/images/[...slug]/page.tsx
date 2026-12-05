@@ -10,6 +10,7 @@ import { client } from '../../../../tina/__generated__/client';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { sanitizeImageUrl } from '@/lib/media';
 import { refTitle } from '@/lib/featured';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 
 interface ImagePageProps {
   params: {
@@ -29,11 +30,13 @@ function resolveSlugString(slug: string[] | string): string {
 
 export async function generateStaticParams() {
   try {
-    const res = await client.queries.bibleImageConnection();
-    const edges = res.data.bibleImageConnection.edges || [];
-    return edges
-      .map((edge) => {
-        const rel = edge?.node?._sys.relativePath;
+    const nodes = await fetchAllConnectionNodes(
+      (vars) => client.queries.bibleImageConnection(vars),
+      'bibleImageConnection'
+    );
+    return nodes
+      .map((node) => {
+        const rel = node?._sys?.relativePath;
         if (!rel) return null;
         const slug = rel.replace(/\.mdx?$/, '').split('/');
         return { slug };
@@ -59,13 +62,14 @@ export async function generateMetadata({
       const targetFilename = Array.isArray(params.slug)
         ? params.slug[params.slug.length - 1]
         : params.slug;
-      const conn = await client.queries.bibleImageConnection();
-      const match = conn.data.bibleImageConnection.edges?.find(
-        (e) => e?.node?._sys.filename === targetFilename
+      const nodes = await fetchAllConnectionNodes(
+        (vars) => client.queries.bibleImageConnection(vars),
+        'bibleImageConnection'
       );
-      if (match?.node?._sys.relativePath) {
+      const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+      if (match?._sys?.relativePath) {
         const res = await client.queries.bibleImage({
-          relativePath: match.node._sys.relativePath,
+          relativePath: match._sys.relativePath,
         });
         d = res.data.bibleImage;
       }
@@ -94,16 +98,17 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
           const targetFilename = Array.isArray(params.slug)
             ? params.slug[params.slug.length - 1]
             : params.slug;
-          const conn = await client.queries.bibleImageConnection(
-            {},
-            { fetchOptions: { cache: 'no-store' } }
+          const nodes = await fetchAllConnectionNodes(
+            (vars) =>
+              client.queries.bibleImageConnection(vars, {
+                fetchOptions: { cache: 'no-store' },
+              }),
+            'bibleImageConnection'
           );
-          const match = conn.data.bibleImageConnection.edges?.find(
-            (e) => e?.node?._sys.filename === targetFilename
-          );
-          if (match?.node?._sys.relativePath) {
+          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+          if (match?._sys?.relativePath) {
             return client.queries.bibleImage(
-              { relativePath: match.node._sys.relativePath },
+              { relativePath: match._sys.relativePath },
               { fetchOptions: { cache: 'no-store' } }
             );
           }

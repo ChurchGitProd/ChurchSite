@@ -7,6 +7,7 @@ import ReferencesExplorer from '@/components/references/ReferencesExplorer';
 import { ReferenceCardData } from '@/components/references/ReferenceCard';
 import { refTitle } from '@/lib/featured';
 import { resolveFeaturedReference } from '@/lib/latestReferences';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 export const metadata = {
@@ -17,17 +18,17 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function References() {
-  const [referencesPageData, bibleReferenceConnectionData] = await Promise.all([
+  const [referencesPageData, rawNodes] = await Promise.all([
     client.queries.references({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    client.queries.bibleReferenceConnection({}, { fetchOptions: { cache: 'no-store' } }),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bibleReferenceConnection(vars, { fetchOptions: { cache: 'no-store' } }),
+      'bibleReferenceConnection'
+    ),
   ]);
 
   const data = referencesPageData.data.references;
-  const rawEdges =
-    bibleReferenceConnectionData.data.bibleReferenceConnection.edges || [];
 
-  const allReferences: ReferenceCardData[] = rawEdges
-    .map((edge) => edge?.node)
+  const allReferences: ReferenceCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
       slug: node._sys.filename,
@@ -47,7 +48,7 @@ export default async function References() {
     'psalm-22-1-31',
     'deuteronomy-6-4-9',
   ];
-  const featuredItem = resolveFeaturedReference(rawEdges.map((e) => e?.node));
+  const featuredItem = resolveFeaturedReference(rawNodes);
 
   allReferences.sort((a, b) => {
     const idxA = canonicalOrder.indexOf(a.slug);

@@ -8,6 +8,7 @@ import BooksSidebar from '@/components/books/BooksSidebar';
 import { BookCardData } from '@/components/books/BookCard';
 import { resolveFeaturedBooks } from '@/lib/featuredPublications';
 import { refTitle } from '@/lib/featured';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 export const metadata = {
@@ -18,23 +19,21 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Books() {
-  const [booksPageData, bookConnectionData] = await Promise.all([
+  const [booksPageData, rawNodes] = await Promise.all([
     client.queries.books(
       { relativePath: 'index.md' },
       { fetchOptions: { cache: 'no-store' } }
     ),
-    client.queries.bookConnection(
-      {},
-      { fetchOptions: { cache: 'no-store' } }
+    fetchAllConnectionNodes(
+      (vars) => client.queries.bookConnection(vars, { fetchOptions: { cache: 'no-store' } }),
+      'bookConnection'
     ),
   ]);
 
   const data = booksPageData.data.books;
-  const rawEdges = bookConnectionData.data.bookConnection.edges || [];
-  const featuredBook = resolveFeaturedBooks(rawEdges.map((e) => e?.node), 1)[0] ?? null;
+  const featuredBook = resolveFeaturedBooks(rawNodes, 1)[0] ?? null;
 
-  const allBooks: BookCardData[] = rawEdges
-    .map((edge) => edge?.node)
+  const allBooks: BookCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
       slug: node._sys.filename,

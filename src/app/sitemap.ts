@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../tina/__generated__/client';
 
 const BASE_URL =
@@ -38,11 +39,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const [connection, base] of COLLECTIONS) {
     try {
-      const res = await (client.queries as any)[connection]();
-      const edges = res?.data?.[connection]?.edges || [];
-      for (const edge of edges) {
-        const rel = edge?.node?._sys?.relativePath;
-        const slug = rel ? rel.replace(/\.mdx?$/, '') : edge?.node?._sys?.filename;
+      const nodes = await fetchAllConnectionNodes(
+        (vars) => (client.queries as any)[connection](vars),
+        connection
+      );
+      for (const node of nodes) {
+        const rel = node?._sys?.relativePath;
+        const slug = rel ? rel.replace(/\.mdx?$/, '') : node?._sys?.filename;
         if (slug) {
           routes.push({
             url: `${BASE_URL}${base}/${slug}`,

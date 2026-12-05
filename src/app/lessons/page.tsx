@@ -9,6 +9,7 @@ import { LessonCardData } from '@/components/lessons/LessonCard';
 import { refTitle } from '@/lib/featured';
 import { resolveFeaturedLessons } from '@/lib/featuredLessons';
 import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 export const metadata = {
@@ -19,17 +20,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Lessons() {
-  const [lessonsPageData, lessonConnectionData, zoomInfoData] = await Promise.all([
+  const [lessonsPageData, rawNodes, zoomInfoData] = await Promise.all([
     client.queries.lessons({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    client.queries.lessonConnection({}, { fetchOptions: { cache: 'no-store' } }),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.lessonConnection(vars, { fetchOptions: { cache: 'no-store' } }),
+      'lessonConnection'
+    ),
     client.queries.zoomInfo({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }).catch(() => null),
   ]);
 
   const data = lessonsPageData.data.lessons;
-  const rawEdges = lessonConnectionData.data.lessonConnection.edges || [];
 
-  const allLessons: LessonCardData[] = rawEdges
-    .map((edge) => edge?.node)
+  const allLessons: LessonCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
       slug: node._sys.relativePath.replace(/\.mdx?$/, ''),
@@ -43,7 +45,7 @@ export default async function Lessons() {
     }));
 
   // Spotlight shows the lesson holding featured position 1 on its document
-  const featured = resolveFeaturedLessons(rawEdges.map((e) => e?.node));
+  const featured = resolveFeaturedLessons(rawNodes);
   const spotlight = featured[0] ?? null;
   const gridLessons = allLessons.filter((l) => l.slug !== spotlight?.slug);
 

@@ -8,6 +8,7 @@ import { ArrowLeft, User, BookOpen } from 'lucide-react';
 import { client } from '../../../../tina/__generated__/client';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { refTitle } from '@/lib/featured';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 
 interface ReferencePageProps {
   params: {
@@ -17,10 +18,12 @@ interface ReferencePageProps {
 
 export async function generateStaticParams() {
   try {
-    const res = await client.queries.bibleReferenceConnection();
-    const edges = res.data.bibleReferenceConnection.edges || [];
-    return edges
-      .map((edge) => edge?.node?._sys.filename)
+    const nodes = await fetchAllConnectionNodes(
+      (vars) => client.queries.bibleReferenceConnection(vars),
+      'bibleReferenceConnection'
+    );
+    return nodes
+      .map((node) => node?._sys?.filename)
       .filter((filename): filename is string => Boolean(filename))
       .map((slug) => ({ slug }));
   } catch {

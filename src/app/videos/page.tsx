@@ -6,6 +6,7 @@ import FeaturedVideoHero from '@/components/videos/FeaturedVideoHero';
 import VideosExplorer from '@/components/videos/VideosExplorer';
 import { VideoCardData } from '@/components/videos/VideoCard';
 import { refTitle } from '@/lib/featuredVideos';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 export const metadata = {
   title: 'Bible Videos',
@@ -15,16 +16,17 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Videos() {
-  const [videosPageData, videoConnectionData] = await Promise.all([
+  const [videosPageData, rawNodes] = await Promise.all([
     client.queries.videos({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    client.queries.videoConnection({}, { fetchOptions: { cache: 'no-store' } }),
+    fetchAllConnectionNodes(
+      (vars) => client.queries.videoConnection(vars, { fetchOptions: { cache: 'no-store' } }),
+      'videoConnection'
+    ),
   ]);
 
   const data = videosPageData.data.videos;
-  const rawEdges = videoConnectionData.data.videoConnection.edges || [];
 
-  const allVideos: VideoCardData[] = rawEdges
-    .map((edge) => edge?.node)
+  const allVideos: VideoCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
     .map((node) => ({
       slug: node._sys.relativePath.replace(/\.mdx?$/, ''),

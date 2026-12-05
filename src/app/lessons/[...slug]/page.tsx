@@ -14,6 +14,7 @@ import { JsonLd, SITE_URL } from '@/components/common/JsonLd';
 import { refTitle } from '@/lib/featured';
 import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
 import { isValidPdfUrl } from '@/lib/media';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 
 interface LessonPageProps {
   params: {
@@ -33,11 +34,13 @@ function resolveSlugString(slug: string[] | string): string {
 
 export async function generateStaticParams() {
   try {
-    const res = await client.queries.lessonConnection();
-    const edges = res.data.lessonConnection.edges || [];
-    return edges
-      .map((edge) => {
-        const rel = edge?.node?._sys.relativePath;
+    const nodes = await fetchAllConnectionNodes(
+      (vars) => client.queries.lessonConnection(vars),
+      'lessonConnection'
+    );
+    return nodes
+      .map((node) => {
+        const rel = node?._sys?.relativePath;
         if (!rel) return null;
         const slug = rel.replace(/\.mdx?$/, '').split('/');
         return { slug };
@@ -63,13 +66,14 @@ export async function generateMetadata({
       const targetFilename = Array.isArray(params.slug)
         ? params.slug[params.slug.length - 1]
         : params.slug;
-      const conn = await client.queries.lessonConnection();
-      const match = conn.data.lessonConnection.edges?.find(
-        (e) => e?.node?._sys.filename === targetFilename
+      const nodes = await fetchAllConnectionNodes(
+        (vars) => client.queries.lessonConnection(vars),
+        'lessonConnection'
       );
-      if (match?.node?._sys.relativePath) {
+      const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+      if (match?._sys?.relativePath) {
         const res = await client.queries.lesson({
-          relativePath: match.node._sys.relativePath,
+          relativePath: match._sys.relativePath,
         });
         d = res.data.lesson;
       }
@@ -102,16 +106,17 @@ export default async function LessonDetailPage({ params }: LessonPageProps) {
           const targetFilename = Array.isArray(params.slug)
             ? params.slug[params.slug.length - 1]
             : params.slug;
-          const conn = await client.queries.lessonConnection(
-            {},
-            { fetchOptions: { cache: 'no-store' } }
+          const nodes = await fetchAllConnectionNodes(
+            (vars) =>
+              client.queries.lessonConnection(vars, {
+                fetchOptions: { cache: 'no-store' },
+              }),
+            'lessonConnection'
           );
-          const match = conn.data.lessonConnection.edges?.find(
-            (e) => e?.node?._sys.filename === targetFilename
-          );
-          if (match?.node?._sys.relativePath) {
+          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+          if (match?._sys?.relativePath) {
             return client.queries.lesson(
-              { relativePath: match.node._sys.relativePath },
+              { relativePath: match._sys.relativePath },
               { fetchOptions: { cache: 'no-store' } }
             );
           }

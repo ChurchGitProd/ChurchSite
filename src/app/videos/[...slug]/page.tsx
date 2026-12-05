@@ -10,6 +10,7 @@ import { client } from '../../../../tina/__generated__/client';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { sanitizeImageUrl } from '@/lib/media';
 import { refTitle, formatRecordedDate } from '@/lib/featuredVideos';
+import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 
 interface VideoPageProps {
   params: {
@@ -25,11 +26,13 @@ function resolveRelativePath(slug: string[] | string): string {
 
 export async function generateStaticParams() {
   try {
-    const res = await client.queries.videoConnection();
-    const edges = res.data.videoConnection.edges || [];
-    return edges
-      .map((edge) => {
-        const rel = edge?.node?._sys.relativePath;
+    const nodes = await fetchAllConnectionNodes(
+      (vars) => client.queries.videoConnection(vars),
+      'videoConnection'
+    );
+    return nodes
+      .map((node) => {
+        const rel = node?._sys?.relativePath;
         if (!rel) return null;
         const slug = rel.replace(/\.mdx?$/, '').split('/');
         return { slug };
@@ -57,13 +60,14 @@ export async function generateMetadata({
       const targetFilename = Array.isArray(params.slug)
         ? params.slug[params.slug.length - 1]
         : params.slug;
-      const conn = await client.queries.videoConnection();
-      const match = conn.data.videoConnection.edges?.find(
-        (e) => e?.node?._sys.filename === targetFilename
+      const nodes = await fetchAllConnectionNodes(
+        (vars) => client.queries.videoConnection(vars),
+        'videoConnection'
       );
-      if (match?.node?._sys.relativePath) {
+      const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+      if (match?._sys?.relativePath) {
         const res = await client.queries.video({
-          relativePath: match.node._sys.relativePath,
+          relativePath: match._sys.relativePath,
         });
         d = res.data.video;
       }
@@ -95,16 +99,17 @@ export default async function VideoDetailPage({ params }: VideoPageProps) {
           const targetFilename = Array.isArray(params.slug)
             ? params.slug[params.slug.length - 1]
             : params.slug;
-          const conn = await client.queries.videoConnection(
-            {},
-            { fetchOptions: { cache: 'no-store' } }
+          const nodes = await fetchAllConnectionNodes(
+            (vars) =>
+              client.queries.videoConnection(vars, {
+                fetchOptions: { cache: 'no-store' },
+              }),
+            'videoConnection'
           );
-          const match = conn.data.videoConnection.edges?.find(
-            (e) => e?.node?._sys.filename === targetFilename
-          );
-          if (match?.node?._sys.relativePath) {
+          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+          if (match?._sys?.relativePath) {
             return client.queries.video(
-              { relativePath: match.node._sys.relativePath },
+              { relativePath: match._sys.relativePath },
               { fetchOptions: { cache: 'no-store' } }
             );
           }
