@@ -32,23 +32,10 @@ function resolveSlugString(slug: string[] | string): string {
   return Array.isArray(slug) ? slug.join('/') : slug;
 }
 
+export const dynamic = 'force-dynamic';
+
 export async function generateStaticParams() {
-  try {
-    const nodes = await fetchAllConnectionNodes(
-      (vars) => client.queries.lessonConnection(vars),
-      'lessonConnection'
-    );
-    return nodes
-      .map((node) => {
-        const rel = node?._sys?.relativePath;
-        if (!rel) return null;
-        const slug = rel.replace(/\.mdx?$/, '').split('/');
-        return { slug };
-      })
-      .filter((item): item is { slug: string[] } => Boolean(item));
-  } catch {
-    return [];
-  }
+  return [];
 }
 
 export async function generateMetadata({

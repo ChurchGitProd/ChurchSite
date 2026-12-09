@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, ChevronLeft, ChevronRight, Globe, ListVideo } from 'lucide-react';
 import VideoCard, { VideoCardData } from './VideoCard';
 import { mergeAvailableLanguages } from '@/lib/languages';
+import { getPaginationItems } from '@/lib/pagination';
 
 interface VideosExplorerProps {
   videos: VideoCardData[];
@@ -354,21 +355,31 @@ export default function VideosExplorer({
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Page Number Buttons */}
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                  const isActive = page === safeCurrentPage;
+                {/* Page Number Buttons (windowed with ellipsis) */}
+                {getPaginationItems(safeCurrentPage, totalPages).map((item, idx) => {
+                  if (item === 'ellipsis') {
+                    return (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        className="relative inline-flex items-center px-2.5 py-1.5 border border-border bg-card text-xs font-medium text-muted-foreground select-none"
+                      >
+                        &hellip;
+                      </span>
+                    );
+                  }
+                  const isActive = item === safeCurrentPage;
                   return (
                     <button
-                      key={page}
+                      key={item}
                       type="button"
-                      onClick={() => setCurrentPage(page)}
+                      onClick={() => setCurrentPage(item)}
                       className={`relative inline-flex items-center px-3 py-1.5 border text-xs font-medium transition-colors ${
                         isActive
                           ? 'border-primary bg-primary text-primary-foreground font-bold z-10'
                           : 'border-border bg-card text-muted-foreground hover:bg-muted'
                       }`}
                     >
-                      {page}
+                      {item}
                     </button>
                   );
                 })}

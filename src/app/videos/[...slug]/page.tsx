@@ -12,6 +12,8 @@ import { sanitizeImageUrl } from '@/lib/media';
 import { refTitle, formatRecordedDate } from '@/lib/featuredVideos';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 
+export const dynamic = 'force-dynamic';
+
 interface VideoPageProps {
   params: {
     slug: string[] | string;
@@ -25,22 +27,7 @@ function resolveRelativePath(slug: string[] | string): string {
 }
 
 export async function generateStaticParams() {
-  try {
-    const nodes = await fetchAllConnectionNodes(
-      (vars) => client.queries.videoConnection(vars),
-      'videoConnection'
-    );
-    return nodes
-      .map((node) => {
-        const rel = node?._sys?.relativePath;
-        if (!rel) return null;
-        const slug = rel.replace(/\.mdx?$/, '').split('/');
-        return { slug };
-      })
-      .filter((item): item is { slug: string[] } => Boolean(item));
-  } catch {
-    return [];
-  }
+  return [];
 }
 
 export async function generateMetadata({

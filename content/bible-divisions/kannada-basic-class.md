@@ -1,0 +1,3 @@
+---
+title: 'Kannada Basic Class'
+---
