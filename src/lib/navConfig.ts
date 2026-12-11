@@ -32,6 +32,17 @@ export interface GlobalSettings {
   footerResources: FooterLink[];
   footerConnectTitle: string;
   footerConnect: FooterLink[];
+  whatsappEnabled: boolean;
+  whatsappNumber: string;
+  whatsappPrefillMessage: string;
+  helpBannerEnabled: boolean;
+  helpBannerText: string;
+  helpPhoneNumber: string;
+  communityEnabled: boolean;
+  communityTitle: string;
+  communityDescription: string;
+  communityButtonLabel: string;
+  communityUrl: string;
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
@@ -86,6 +97,19 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
     { label: 'Zoom Meetings', href: '/zoom-info' },
     { label: 'About Us', href: '/about' },
   ],
+  whatsappEnabled: true,
+  whatsappNumber: '+91 8867768876',
+  whatsappPrefillMessage: '',
+  helpBannerEnabled: true,
+  helpBannerText: 'Need Help? Call',
+  helpPhoneNumber: '+91 8867768876',
+  communityEnabled: true,
+  communityTitle: 'Join WhatsApp Community',
+  communityDescription:
+    'Become a member of our WhatsApp community to get informed about new updates.',
+  communityButtonLabel: 'JOIN',
+  communityUrl:
+    'https://wa.me/918867768876?text=Hello%2C%20I%20would%20like%20to%20join%20the%20Jesus%20Loves%20Ministry%20WhatsApp%20community.',
 };
 
 function isNonEmptyString(val: unknown): val is string {
@@ -222,6 +246,54 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
     ? data.footerConnectTitle.trim()
     : DEFAULT_GLOBAL_SETTINGS.footerConnectTitle;
 
+  const whatsappEnabled =
+    typeof data.whatsappEnabled === 'boolean'
+      ? data.whatsappEnabled
+      : DEFAULT_GLOBAL_SETTINGS.whatsappEnabled;
+
+  const whatsappNumber = isNonEmptyString(data.whatsappNumber)
+    ? data.whatsappNumber.trim()
+    : DEFAULT_GLOBAL_SETTINGS.whatsappNumber;
+
+  const whatsappPrefillMessage =
+    typeof data.whatsappPrefillMessage === 'string'
+      ? data.whatsappPrefillMessage.trim()
+      : DEFAULT_GLOBAL_SETTINGS.whatsappPrefillMessage;
+
+  const helpBannerEnabled =
+    typeof data.helpBannerEnabled === 'boolean'
+      ? data.helpBannerEnabled
+      : DEFAULT_GLOBAL_SETTINGS.helpBannerEnabled;
+
+  const helpBannerText = isNonEmptyString(data.helpBannerText)
+    ? data.helpBannerText.trim()
+    : DEFAULT_GLOBAL_SETTINGS.helpBannerText;
+
+  const helpPhoneNumber = isNonEmptyString(data.helpPhoneNumber)
+    ? data.helpPhoneNumber.trim()
+    : DEFAULT_GLOBAL_SETTINGS.helpPhoneNumber;
+
+  const communityEnabled =
+    typeof data.communityEnabled === 'boolean'
+      ? data.communityEnabled
+      : DEFAULT_GLOBAL_SETTINGS.communityEnabled;
+
+  const communityTitle = isNonEmptyString(data.communityTitle)
+    ? data.communityTitle.trim()
+    : DEFAULT_GLOBAL_SETTINGS.communityTitle;
+
+  const communityDescription = isNonEmptyString(data.communityDescription)
+    ? data.communityDescription.trim()
+    : DEFAULT_GLOBAL_SETTINGS.communityDescription;
+
+  const communityButtonLabel = isNonEmptyString(data.communityButtonLabel)
+    ? data.communityButtonLabel.trim()
+    : DEFAULT_GLOBAL_SETTINGS.communityButtonLabel;
+
+  const communityUrl = isNonEmptyString(data.communityUrl)
+    ? data.communityUrl.trim()
+    : DEFAULT_GLOBAL_SETTINGS.communityUrl;
+
   return {
     siteName,
     siteTagline,
@@ -237,7 +309,33 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
     footerResources,
     footerConnectTitle,
     footerConnect,
+    whatsappEnabled,
+    whatsappNumber,
+    whatsappPrefillMessage,
+    helpBannerEnabled,
+    helpBannerText,
+    helpPhoneNumber,
+    communityEnabled,
+    communityTitle,
+    communityDescription,
+    communityButtonLabel,
+    communityUrl,
   };
+}
+
+export function buildWhatsAppChatUrl(phoneNumber: string, prefillMessage?: string): string {
+  const digits = phoneNumber.replace(/\D/g, '');
+  if (!digits) return 'https://wa.me/';
+  const base = `https://wa.me/${digits}`;
+  if (prefillMessage && prefillMessage.trim()) {
+    return `${base}?text=${encodeURIComponent(prefillMessage.trim())}`;
+  }
+  return base;
+}
+
+export function buildTelHref(phoneNumber: string): string {
+  const cleaned = phoneNumber.trim().replace(/(?!^\+)[^\d]/g, '');
+  return cleaned ? `tel:${cleaned}` : '#';
 }
 
 export const globalSettings: GlobalSettings = normalizeGlobalSettings(rawGlobalData);

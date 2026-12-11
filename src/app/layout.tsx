@@ -3,7 +3,9 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 
 import { globalSettings } from "@/lib/navConfig";
+import { getLiveGlobalSettings } from "@/lib/globalLive";
 import { JsonLd, SITE_URL } from "@/components/common/JsonLd";
+import WhatsAppFloatingButton from "@/components/common/WhatsAppFloatingButton";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -54,11 +56,13 @@ export const viewport: Viewport = {
   themeColor: '#163B6C',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const liveSettings = await getLiveGlobalSettings();
+
   return (
     <html lang="en">
       <body className={`${inter.variable} ${playfair.variable} font-sans transition-colors duration-200`}>
@@ -85,6 +89,11 @@ export default function RootLayout({
           }}
         />
         {children}
+        <WhatsAppFloatingButton
+          enabled={liveSettings.whatsappEnabled}
+          phoneNumber={liveSettings.whatsappNumber}
+          prefillMessage={liveSettings.whatsappPrefillMessage}
+        />
       </body>
     </html>
   );

@@ -60,5 +60,16 @@
     { "label": "Contact Office", "href": "/contact" },
     { "label": "Zoom Meetings", "href": "/zoom-info" },
     { "label": "About Us", "href": "/about" }
-  ]
+  ],
+  "whatsappEnabled": true,
+  "whatsappNumber": "+91 8867768876",
+  "whatsappPrefillMessage": "",
+  "helpBannerEnabled": true,
+  "helpBannerText": "Need Help? Call",
+  "helpPhoneNumber": "+91 8867768876",
+  "communityEnabled": true,
+  "communityTitle": "Join WhatsApp Community",
+  "communityDescription": "Become a member of our WhatsApp community to get informed about new updates.",
+  "communityButtonLabel": "JOIN",
+  "communityUrl": "https://wa.me/918867768876?text=Hello%2C%20I%20would%20like%20to%20join%20the%20Jesus%20Loves%20Ministry%20WhatsApp%20community."
 }
