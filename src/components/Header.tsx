@@ -87,7 +87,26 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
             </Link>
 
             {NAV_SECTIONS.map((section) => {
-              const isSectionActive = section.items?.some((item) => item.id === activePage);
+              const items = section.items ?? [];
+              const isSectionActive =
+                section.id === activePage || items.some((item) => item.id === activePage);
+
+              if (items.length === 1) {
+                return (
+                  <Link
+                    key={section.id}
+                    href={items[0].href}
+                    className={`px-3 py-2 text-sm font-medium transition-colors ${
+                      isSectionActive
+                        ? 'text-primary border-b-2 border-primary'
+                        : 'text-muted-foreground hover:text-primary'
+                    }`}
+                  >
+                    {section.label}
+                  </Link>
+                );
+              }
+
               return (
                 <div key={section.id} className="relative group">
                   <button
@@ -104,7 +123,7 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                     <span className="text-xs transition-transform group-hover:rotate-180 group-focus-within:rotate-180">▼</span>
                   </button>
                   <div className="absolute left-0 mt-2 w-48 bg-card rounded-xl border border-border shadow-xl p-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-200 z-50">
-                    {section.items?.map((item) => (
+                    {items.map((item) => (
                       <Link
                         key={item.id}
                         href={item.href}
@@ -241,6 +260,27 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
             </Link>
 
             {NAV_SECTIONS.map((section) => {
+              const items = section.items ?? [];
+              const isSectionActive =
+                section.id === activePage || items.some((item) => item.id === activePage);
+
+              if (items.length === 1) {
+                return (
+                  <Link
+                    key={section.id}
+                    href={items[0].href}
+                    onClick={closeMenu}
+                    className={`block px-3 py-2.5 rounded-lg font-medium transition-colors ${
+                      isSectionActive
+                        ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary'
+                        : 'text-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {section.label}
+                  </Link>
+                );
+              }
+
               const isOpen = openSubmenus[section.id];
               return (
                 <div key={section.id} className="border-b border-border/60 pb-1">
@@ -262,7 +302,7 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                   </button>
                   {isOpen && (
                     <div id={`mobile-submenu-${section.id}`} className="pl-4 pr-2 py-1 space-y-1 bg-muted/30 rounded-lg mt-1">
-                      {section.items?.map((item) => {
+                      {items.map((item) => {
                         const isActive = activePage === item.id;
                         return (
                           <Link
