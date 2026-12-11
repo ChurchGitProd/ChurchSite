@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import HeaderAuthMenu from '@/components/auth/HeaderAuthMenu';
 import { NAV_SECTIONS, TOP_NAV_HOME, TOP_NAV_ABOUT, TOP_NAV_CONTACT, OTHER_TOP_NAV_LINKS, globalSettings } from '@/lib/navConfig';
 
 interface HeaderProps {
@@ -165,6 +166,9 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                 🔍
               </span>
             </div>
+
+            {/* Member Auth Menu (Desktop) */}
+            <HeaderAuthMenu variant="desktop" activePage={activePage} />
 
             {/* Mobile Hamburger Button */}
             <button
@@ -339,6 +343,11 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
               </Link>
             ))}
           </nav>
+
+          {/* Member Auth Controls (Mobile) */}
+          <div className="pt-3 border-t border-border">
+            <HeaderAuthMenu variant="mobile" onNavigate={closeMenu} activePage={activePage} />
+          </div>
         </div>
 
         {/* Mobile Drawer Footer: close action */}

@@ -4,6 +4,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
+import MemberStudyPanel from '@/components/member/MemberStudyPanel';
 import { ArrowLeft, User, BookOpen, Clock, Calendar, VideoOff } from 'lucide-react';
 import { getYouTubeEmbedUrl, getYouTubeThumbnailUrl } from '@/lib/youtube';
 import { client } from '../../../../tina/__generated__/client';
@@ -305,6 +306,20 @@ export default async function VideoDetailPage({ params }: VideoPageProps) {
             )}
           </div>
         </section>
+
+        {/* Member Bookmark & Personal Study Notes */}
+        {(() => {
+          const videoSlug = (Array.isArray(params.slug) ? params.slug : [params.slug]).join('/');
+          return (
+            <MemberStudyPanel
+              itemType="video"
+              itemSlug={videoSlug}
+              itemTitle={video.title}
+              language={(video as any).language || null}
+              href={`/videos/${videoSlug}`}
+            />
+          );
+        })()}
       </main>
 
       {/* Universal Footer */}

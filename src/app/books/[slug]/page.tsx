@@ -6,6 +6,7 @@ import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import DownloadButton from '@/components/common/DownloadButton';
 import BookDetailActions from '@/components/books/BookDetailActions';
+import MemberStudyPanel from '@/components/member/MemberStudyPanel';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
 import { refTitle } from '@/lib/featured';
 import { sanitizeImageUrl } from '@/lib/media';
@@ -214,6 +215,15 @@ export default async function BookDetailPage({ params }: BookPageProps) {
                 subject={refTitle(book.subject)}
                 slug={params.slug}
                 pdfFile={(book as any).pdfUrl || book.pdfFile}
+              />
+
+              {/* Member Bookmark & Personal Study Notes */}
+              <MemberStudyPanel
+                itemType="book"
+                itemSlug={params.slug}
+                itemTitle={book.title}
+                language={(book as any).language || null}
+                href={`/books/${params.slug}`}
               />
             </div>
           </div>
