@@ -1001,7 +1001,6 @@ export function setupAdminEnhancements() {
             <div class="scriptura-quick-actions-list">
               <a href="#/collections/new/book" class="scriptura-quick-btn gold" title="Create a new Book document" aria-label="Create a new Book">+ New Book</a>
               <a href="#/collections/new/lesson" class="scriptura-quick-btn gold" title="Create a new Bible Lesson document" aria-label="Create a new Bible Lesson">+ New Lesson</a>
-              <a href="#/collections/new/magazine" class="scriptura-quick-btn gold" title="Create a new Magazine document" aria-label="Create a new Magazine">+ New Magazine</a>
               <a href="#/collections/edit/home/index" class="scriptura-quick-btn primary" title="Open Home page editor" aria-label="Open Home page editor">✏ Edit Home Page</a>
               <a href="/" target="_blank" rel="noopener noreferrer" class="scriptura-quick-btn" title="Open live public website" aria-label="Open live public website">↗ Open Live Site</a>
             </div>
@@ -1108,32 +1107,6 @@ export function setupAdminEnhancements() {
               </div>
             </div>
 
-            <!-- Magazines -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">📰</div>
-                <div>
-                  <div class="scriptura-card-name">Magazines</div>
-                  <p class="scriptura-card-desc">Quarterly academic periodicals and published journals.</p>
-                </div>
-              </div>
-              <div class="scriptura-card-footer">
-                <a href="#/collections/magazine/~" class="scriptura-card-link">View Magazines &rarr;</a>
-                <a href="#/collections/new/magazine" class="scriptura-card-action-btn">+ Add Magazine</a>
-              </div>
-            </div>
-
-            <!-- Daily Newsletter -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">✉️</div>
-                <div>
-                  
-                  <p class="scriptura-card-desc">Pastoral reflections and daily devotional letters.</p>
-                </div>
-              </div> 
-            </div>
-
             <!-- Scripture References -->
             <div class="scriptura-card">
               <div class="scriptura-card-top">
@@ -1178,50 +1151,6 @@ export function setupAdminEnhancements() {
                 <a href="#/collections/new/bibleImage" class="scriptura-card-action-btn">+ Add Image</a>
               </div>
             </div>
-
-            <!-- Digital Library -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">🏛️</div>
-                <div>
-                  
-                  <p class="scriptura-card-desc">Theological treatises, commentaries and references.</p>
-                </div>
-              </div> 
-            </div>
-
-            <!-- Historical Archives -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">🗄️</div>
-                <div>
-                  
-                  <p class="scriptura-card-desc">Archival records, historical papers and documentation.</p>
-                </div>
-              </div> 
-            </div>
-
-            <!-- Web Resources -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">🌐</div>
-                <div>
-                  
-                  <p class="scriptura-card-desc">External scholarly databases, tools and research portals.</p>
-                </div>
-              </div> 
-            </div>
-
-            <!-- Quick Links -->
-            <div class="scriptura-card">
-              <div class="scriptura-card-top">
-                <div class="scriptura-card-icon">🔗</div>
-                <div>
-                  
-                  <p class="scriptura-card-desc">Curated shortcuts and high-priority resource links.</p>
-                </div>
-              </div> 
-            </div>
           </div>
 
           <!-- 10. DIRECTORY SETTINGS -->
@@ -1251,20 +1180,6 @@ export function setupAdminEnhancements() {
             </div>
 
             <div class="scriptura-card">
-              <div class="scriptura-card-name">Magazines Directory</div>
-              <p class="scriptura-card-desc">Periodical archive banner on /magazines.</p>
-              <div class="scriptura-card-footer">
-                <a href="#/collections/edit/magazines/index" class="scriptura-card-link">Edit Settings &rarr;</a>
-                <a href="/magazines" target="_blank" rel="noopener noreferrer" class="scriptura-card-action-btn">View Live</a>
-              </div>
-            </div>
-
-            <div class="scriptura-card">
-              
-              <p class="scriptura-card-desc">Subscription notes and lead copy on /newsletter.</p> 
-            </div>
-
-            <div class="scriptura-card">
               <div class="scriptura-card-name">References Directory</div>
               <p class="scriptura-card-desc">Scripture search overview and banner on /references.</p>
               <div class="scriptura-card-footer">
@@ -1289,26 +1204,6 @@ export function setupAdminEnhancements() {
                 <a href="#/collections/edit/images/index" class="scriptura-card-link">Edit Settings &rarr;</a>
                 <a href="/images" target="_blank" rel="noopener noreferrer" class="scriptura-card-action-btn">View Live</a>
               </div>
-            </div>
-
-            <div class="scriptura-card">
-              
-              <p class="scriptura-card-desc">Repository catalog header and copy on /library.</p> 
-            </div>
-
-            <div class="scriptura-card">
-              
-              <p class="scriptura-card-desc">Historical archive introduction on /archives.</p> 
-            </div>
-
-            <div class="scriptura-card">
-              
-              <p class="scriptura-card-desc">Web directory header and copy on /resources.</p> 
-            </div>
-
-            <div class="scriptura-card">
-              
-              <p class="scriptura-card-desc">Navigation matrix banner and copy on /quick-links.</p> 
             </div>
           </div>
 
