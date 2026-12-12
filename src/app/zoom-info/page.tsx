@@ -8,6 +8,7 @@ import MeetingDetailCards from '@/components/zoom-info/MeetingDetailCards';
 import SessionScheduleList from '@/components/zoom-info/SessionScheduleList';
 import RelatedScriptureSection from '@/components/zoom-info/RelatedScriptureSection';
 import { client } from '../../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
   title: 'Zoom Seminar Schedule | Jesus Loves Ministry',
@@ -18,9 +19,10 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function ZoomInfoPage() {
-  const zoomInfoData = await client.queries.zoomInfo(
-    { relativePath: 'index.md' },
-    { fetchOptions: { cache: 'no-store' } }
+  const zoomInfoData = await cachedTinaQuery(
+    ['zoom-info-page'],
+    () => client.queries.zoomInfo({ relativePath: 'index.md' }),
+    60
   );
   const data = zoomInfoData.data.zoomInfo;
 

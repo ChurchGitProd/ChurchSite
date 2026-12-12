@@ -11,6 +11,8 @@ import { refTitle } from '@/lib/featured';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
+import { cachedTinaQuery } from '@/lib/cachedTina';
+
 export const metadata = {
   title: 'Books',
   description: 'Browse the Jesus Loves Ministry book collection — monographs and manuals on biblical theology, hermeneutics, and archaeology.',
@@ -19,16 +21,15 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Books() {
-  const [booksPageData, rawNodes] = await Promise.all([
-    client.queries.books(
-      { relativePath: 'index.md' },
-      { fetchOptions: { cache: 'no-store' } }
-    ),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bookConnection(vars, { fetchOptions: { cache: 'no-store' } }),
-      'bookConnection'
-    ),
-  ]);
+  const [booksPageData, rawNodes] = await cachedTinaQuery(
+    ['books-page'],
+    () =>
+      Promise.all([
+        client.queries.books({ relativePath: 'index.md' }),
+        fetchAllConnectionNodes((vars) => client.queries.bookConnection(vars), 'bookConnection'),
+      ]),
+    60
+  );
 
   const data = booksPageData.data.books;
   const featuredBook = resolveFeaturedBooks(rawNodes, 1)[0] ?? null;

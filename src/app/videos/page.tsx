@@ -7,6 +7,7 @@ import VideosExplorer from '@/components/videos/VideosExplorer';
 import { VideoCardData } from '@/components/videos/VideoCard';
 import { refTitle } from '@/lib/featuredVideos';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { client } from '../../../tina/__generated__/client';
 export const metadata = {
   title: 'Bible Videos',
@@ -16,13 +17,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Videos() {
-  const [videosPageData, rawNodes] = await Promise.all([
-    client.queries.videos({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.videoConnection(vars, { fetchOptions: { cache: 'no-store' } }),
-      'videoConnection'
-    ),
-  ]);
+  const [videosPageData, rawNodes] = await cachedTinaQuery(
+    ['videos-page'],
+    () =>
+      Promise.all([
+        client.queries.videos({ relativePath: 'index.md' }),
+        fetchAllConnectionNodes(
+          (vars) => client.queries.videoConnection(vars),
+          'videoConnection'
+        ),
+      ]),
+    60
+  );
 
   const data = videosPageData.data.videos;
 

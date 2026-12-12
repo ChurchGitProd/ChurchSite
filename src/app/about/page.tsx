@@ -9,6 +9,7 @@ import LeadershipSection from '@/components/about/LeadershipSection';
 import AcademicOfficeWidget from '@/components/about/AcademicOfficeWidget';
 import QuoteWidget from '@/components/about/QuoteWidget';
 import { client } from '../../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
   title: 'About',
@@ -18,9 +19,10 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function About() {
-  const aboutData = await client.queries.about(
-    { relativePath: 'index.md' },
-    { fetchOptions: { cache: 'no-store' } }
+  const aboutData = await cachedTinaQuery(
+    ['about-page'],
+    () => client.queries.about({ relativePath: 'index.md' }),
+    60
   );
   const data = aboutData.data.about;
 

@@ -12,6 +12,8 @@ import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
+import { cachedTinaQuery } from '@/lib/cachedTina';
+
 export const metadata = {
   title: 'Bible Lessons',
   description: 'Structured Bible lessons by division — Pentateuch, Historical Books, Gospels, and Epistles.',
@@ -20,14 +22,19 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Lessons() {
-  const [lessonsPageData, rawNodes, zoomInfoData] = await Promise.all([
-    client.queries.lessons({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.lessonConnection(vars, { fetchOptions: { cache: 'no-store' } }),
-      'lessonConnection'
-    ),
-    client.queries.zoomInfo({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }).catch(() => null),
-  ]);
+  const [lessonsPageData, rawNodes, zoomInfoData] = await cachedTinaQuery(
+    ['lessons-page'],
+    () =>
+      Promise.all([
+        client.queries.lessons({ relativePath: 'index.md' }),
+        fetchAllConnectionNodes(
+          (vars) => client.queries.lessonConnection(vars),
+          'lessonConnection'
+        ),
+        client.queries.zoomInfo({ relativePath: 'index.md' }).catch(() => null),
+      ]),
+    60
+  );
 
   const data = lessonsPageData.data.lessons;
 

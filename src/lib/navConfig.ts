@@ -43,6 +43,10 @@ export interface GlobalSettings {
   communityDescription: string;
   communityButtonLabel: string;
   communityUrl: string;
+  googleFormEnabled: boolean;
+  googleFormTitle: string;
+  googleFormDescription: string;
+  googleFormUrl: string;
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
@@ -110,6 +114,12 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   communityButtonLabel: 'JOIN',
   communityUrl:
     'https://wa.me/918867768876?text=Hello%2C%20I%20would%20like%20to%20join%20the%20Jesus%20Loves%20Ministry%20WhatsApp%20community.',
+  googleFormEnabled: true,
+  googleFormTitle: 'Ministry Visitor & Connect Form',
+  googleFormDescription:
+    'Please fill out this quick one-time form to stay connected with Jesus Loves Ministry. Once submitted, it will automatically disappear.',
+  googleFormUrl:
+    'https://docs.google.com/forms/d/e/1FAIpQLSevF7N5c7n3Nxd0a00d8Ld1rNwXZ7b-PB-kL0-ZEl0wHquzcA/viewform?usp=header',
 };
 
 function isNonEmptyString(val: unknown): val is string {
@@ -294,6 +304,23 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
     ? data.communityUrl.trim()
     : DEFAULT_GLOBAL_SETTINGS.communityUrl;
 
+  const googleFormEnabled =
+    typeof data.googleFormEnabled === 'boolean'
+      ? data.googleFormEnabled
+      : DEFAULT_GLOBAL_SETTINGS.googleFormEnabled;
+
+  const googleFormTitle = isNonEmptyString(data.googleFormTitle)
+    ? data.googleFormTitle.trim()
+    : DEFAULT_GLOBAL_SETTINGS.googleFormTitle;
+
+  const googleFormDescription = isNonEmptyString(data.googleFormDescription)
+    ? data.googleFormDescription.trim()
+    : DEFAULT_GLOBAL_SETTINGS.googleFormDescription;
+
+  const googleFormUrl = isNonEmptyString(data.googleFormUrl)
+    ? data.googleFormUrl.trim()
+    : DEFAULT_GLOBAL_SETTINGS.googleFormUrl;
+
   return {
     siteName,
     siteTagline,
@@ -320,6 +347,10 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
     communityDescription,
     communityButtonLabel,
     communityUrl,
+    googleFormEnabled,
+    googleFormTitle,
+    googleFormDescription,
+    googleFormUrl,
   };
 }
 

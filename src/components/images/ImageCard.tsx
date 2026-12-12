@@ -24,6 +24,8 @@ export default function ImageCard({ image }: ImageCardProps) {
         <img
           src={sanitizeImageUrl(image.image)}
           alt={image.title}
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         <span className="absolute top-3 left-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-1 rounded shadow-sm">

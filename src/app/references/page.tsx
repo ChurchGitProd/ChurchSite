@@ -10,6 +10,8 @@ import { resolveFeaturedReference } from '@/lib/latestReferences';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
+import { cachedTinaQuery } from '@/lib/cachedTina';
+
 export const metadata = {
   title: 'Scripture References',
   description: 'Scholarly commentary, cross-references, and genre-tagged studies on key passages of Scripture.',
@@ -18,13 +20,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function References() {
-  const [referencesPageData, rawNodes] = await Promise.all([
-    client.queries.references({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bibleReferenceConnection(vars, { fetchOptions: { cache: 'no-store' } }),
-      'bibleReferenceConnection'
-    ),
-  ]);
+  const [referencesPageData, rawNodes] = await cachedTinaQuery(
+    ['references-page'],
+    () =>
+      Promise.all([
+        client.queries.references({ relativePath: 'index.md' }),
+        fetchAllConnectionNodes(
+          (vars) => client.queries.bibleReferenceConnection(vars),
+          'bibleReferenceConnection'
+        ),
+      ]),
+    60
+  );
 
   const data = referencesPageData.data.references;
 

@@ -4,7 +4,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import DownloadButton from '@/components/common/DownloadButton';
-import MemberStudyPanel from '@/components/member/MemberStudyPanel';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
 import { ArrowLeft, Download, Calendar, FileText, Globe } from 'lucide-react';
 import { client } from '../../../../tina/__generated__/client';
@@ -284,16 +283,6 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
             </div>
           </section>
         )}
-
-        {/* Member Bookmark */}
-        <MemberStudyPanel
-          itemType="image"
-          itemSlug={slugPath}
-          itemTitle={image.title}
-          language={language}
-          href={`/images/${slugPath}`}
-          allowNotes={false}
-        />
       </main>
 
       {/* Universal Footer */}

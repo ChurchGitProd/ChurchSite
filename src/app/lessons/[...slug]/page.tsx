@@ -5,7 +5,6 @@ import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import UpcomingSeminarsCard, { SeminarItem } from '@/components/lessons/UpcomingSeminarsCard';
 import LessonCompletionButton from '@/components/lessons/LessonCompletionButton';
-import MemberStudyPanel from '@/components/member/MemberStudyPanel';
 import ReadPdfLink from '@/components/common/ReadPdfLink';
 import DownloadButton from '@/components/common/DownloadButton';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
@@ -33,7 +32,7 @@ function resolveSlugString(slug: string[] | string): string {
   return Array.isArray(slug) ? slug.join('/') : slug;
 }
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   return [];
@@ -298,15 +297,6 @@ export default async function LessonDetailPage({ params }: LessonPageProps) {
 
             {/* Interactive Lesson Completion Tracker */}
             <LessonCompletionButton slug={slugPath} title={lesson.title} />
-
-            {/* Member Bookmark & Personal Study Notes */}
-            <MemberStudyPanel
-              itemType="lesson"
-              itemSlug={slugPath}
-              itemTitle={lesson.title}
-              language={language}
-              href={`/lessons/${slugPath}`}
-            />
           </article>
 
           {/* Right Column: Sidebar Widgets (4 cols) */}

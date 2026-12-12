@@ -7,6 +7,7 @@ import ContactInfoCards from '@/components/contact/ContactInfoCards';
 import OfficeLocationMap from '@/components/contact/OfficeLocationMap';
 import OfficeHoursAndInfo from '@/components/contact/OfficeHoursAndInfo';
 import { client } from '../../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
   title: 'Contact Office',
@@ -16,9 +17,10 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Contact() {
-  const contactData = await client.queries.contact(
-    { relativePath: 'index.md' },
-    { fetchOptions: { cache: 'no-store' } }
+  const contactData = await cachedTinaQuery(
+    ['contact-page'],
+    () => client.queries.contact({ relativePath: 'index.md' }),
+    60
   );
   const data = contactData.data.contact;
 

@@ -17,41 +17,42 @@ import { resolveLatestReferences } from '@/lib/latestReferences';
 import { resolveLatestImages } from '@/lib/latestImages';
 import { resolveFeaturedBooks } from '@/lib/featuredPublications';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { client } from "../../tina/__generated__/client";
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] = await Promise.all([
-    client.queries.home(
-      { relativePath: "index.md" },
-      { fetchOptions: { cache: "no-store" } }
-    ),
-    client.queries.zoomInfo(
-      { relativePath: "index.md" },
-      { fetchOptions: { cache: "no-store" } }
-    ).catch(() => null),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.videoConnection(vars, { fetchOptions: { cache: "no-store" } }),
-      "videoConnection"
-    ).catch(() => []),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.lessonConnection(vars, { fetchOptions: { cache: "no-store" } }),
-      "lessonConnection"
-    ).catch(() => []),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bibleReferenceConnection(vars, { fetchOptions: { cache: "no-store" } }),
-      "bibleReferenceConnection"
-    ).catch(() => []),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bibleImageConnection(vars, { fetchOptions: { cache: "no-store" } }),
-      "bibleImageConnection"
-    ).catch(() => []),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bookConnection(vars, { fetchOptions: { cache: "no-store" } }),
-      "bookConnection"
-    ).catch(() => []),
-  ]);
+  const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] =
+    await cachedTinaQuery(
+      ['home-page-bundle'],
+      () =>
+        Promise.all([
+          client.queries.home({ relativePath: "index.md" }),
+          client.queries.zoomInfo({ relativePath: "index.md" }).catch(() => null),
+          fetchAllConnectionNodes(
+            (vars) => client.queries.videoConnection(vars),
+            "videoConnection"
+          ).catch(() => []),
+          fetchAllConnectionNodes(
+            (vars) => client.queries.lessonConnection(vars),
+            "lessonConnection"
+          ).catch(() => []),
+          fetchAllConnectionNodes(
+            (vars) => client.queries.bibleReferenceConnection(vars),
+            "bibleReferenceConnection"
+          ).catch(() => []),
+          fetchAllConnectionNodes(
+            (vars) => client.queries.bibleImageConnection(vars),
+            "bibleImageConnection"
+          ).catch(() => []),
+          fetchAllConnectionNodes(
+            (vars) => client.queries.bookConnection(vars),
+            "bookConnection"
+          ).catch(() => []),
+        ]),
+      60
+    );
   const data = homeData.data.home;
   const seminar = resolveUpcomingZoomSeminar(zoomInfoData?.data?.zoomInfo);
   const featuredVideos = resolveFeaturedVideos(videoNodes);

@@ -6,6 +6,7 @@ import { globalSettings } from "@/lib/navConfig";
 import { getLiveGlobalSettings } from "@/lib/globalLive";
 import { JsonLd, SITE_URL } from "@/components/common/JsonLd";
 import WhatsAppFloatingButton from "@/components/common/WhatsAppFloatingButton";
+import OneTimeGoogleFormModal from "@/components/common/OneTimeGoogleFormModal";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -93,6 +94,12 @@ export default async function RootLayout({
           enabled={liveSettings.whatsappEnabled}
           phoneNumber={liveSettings.whatsappNumber}
           prefillMessage={liveSettings.whatsappPrefillMessage}
+        />
+        <OneTimeGoogleFormModal
+          enabled={liveSettings.googleFormEnabled}
+          title={liveSettings.googleFormTitle}
+          description={liveSettings.googleFormDescription}
+          formUrl={liveSettings.googleFormUrl}
         />
       </body>
     </html>

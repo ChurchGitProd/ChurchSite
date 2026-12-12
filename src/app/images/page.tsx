@@ -10,6 +10,8 @@ import { resolveFeaturedImage } from '@/lib/latestImages';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
+import { cachedTinaQuery } from '@/lib/cachedTina';
+
 export const metadata = {
   title: 'Bible Images',
   description: 'Curated biblical imagery — manuscripts, archaeology, and scribal artifacts with scholarly commentary.',
@@ -18,13 +20,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function Images() {
-  const [imagesPageData, rawNodes] = await Promise.all([
-    client.queries.images({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
-    fetchAllConnectionNodes(
-      (vars) => client.queries.bibleImageConnection(vars, { fetchOptions: { cache: 'no-store' } }),
-      'bibleImageConnection'
-    ),
-  ]);
+  const [imagesPageData, rawNodes] = await cachedTinaQuery(
+    ['images-page'],
+    () =>
+      Promise.all([
+        client.queries.images({ relativePath: 'index.md' }),
+        fetchAllConnectionNodes(
+          (vars) => client.queries.bibleImageConnection(vars),
+          'bibleImageConnection'
+        ),
+      ]),
+    60
+  );
 
   const data = imagesPageData.data.images;
 

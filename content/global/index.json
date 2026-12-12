@@ -71,5 +71,9 @@
   "communityTitle": "Join WhatsApp Community",
   "communityDescription": "Become a member of our WhatsApp community to get informed about new updates.",
   "communityButtonLabel": "JOIN",
-  "communityUrl": "https://wa.me/918867768876?text=Hello%2C%20I%20would%20like%20to%20join%20the%20Jesus%20Loves%20Ministry%20WhatsApp%20community."
+  "communityUrl": "https://wa.me/918867768876?text=Hello%2C%20I%20would%20like%20to%20join%20the%20Jesus%20Loves%20Ministry%20WhatsApp%20community.",
+  "googleFormEnabled": true,
+  "googleFormTitle": "Ministry Visitor & Connect Form",
+  "googleFormDescription": "Please fill out this quick one-time form to stay connected with Jesus Loves Ministry. Once submitted, it will automatically disappear.",
+  "googleFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSevF7N5c7n3Nxd0a00d8Ld1rNwXZ7b-PB-kL0-ZEl0wHquzcA/viewform?usp=header"
 }

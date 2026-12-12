@@ -9,7 +9,7 @@ export async function getLiveGlobalSettings(): Promise<GlobalSettings> {
   try {
     const res = await client.queries.global(
       { relativePath: 'index.json' },
-      { fetchOptions: { next: { revalidate: 30 } } }
+      { fetchOptions: { next: { revalidate: 60 } } }
     );
     if (res?.data?.global) {
       return normalizeGlobalSettings(res.data.global as unknown as Record<string, unknown>);
