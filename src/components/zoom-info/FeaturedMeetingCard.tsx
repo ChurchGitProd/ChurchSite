@@ -61,10 +61,10 @@ export default function FeaturedMeetingCard({
     <>
       <div className="bg-primary text-primary-foreground p-8 rounded-xl space-y-6 border border-primary/20 shadow-md">
         <div className="flex justify-between items-start">
-          <span className="text-[10px] font-bold tracking-widest text-tertiary uppercase">
+          <span className="text-[10px] font-bold tracking-widest text-tertiary-bright uppercase">
             {badge}
           </span>
-          <span className="px-2 py-0.5 bg-tertiary text-primary text-[10px] font-bold rounded">
+          <span className="px-2 py-0.5 bg-tertiary-bright text-primary text-[10px] font-bold rounded">
             {tag}
           </span>
         </div>
@@ -78,7 +78,7 @@ export default function FeaturedMeetingCard({
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5">
               <svg
-                className="w-4 h-4 text-tertiary"
+                className="w-4 h-4 text-tertiary-bright"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -96,7 +96,7 @@ export default function FeaturedMeetingCard({
             </span>
             <span className="flex items-center gap-1.5">
               <svg
-                className="w-4 h-4 text-tertiary"
+                className="w-4 h-4 text-tertiary-bright"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -112,7 +112,7 @@ export default function FeaturedMeetingCard({
             </span>
             <span className="flex items-center gap-1.5">
               <svg
-                className="w-4 h-4 text-tertiary"
+                className="w-4 h-4 text-tertiary-bright"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -133,7 +133,7 @@ export default function FeaturedMeetingCard({
                 href={validZoomUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-6 py-2.5 bg-tertiary text-primary font-bold text-xs rounded hover:bg-tertiary/90 transition-all uppercase tracking-wider cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                className="px-6 py-2.5 bg-tertiary-bright text-primary font-bold text-xs rounded hover:bg-tertiary-bright/90 transition-all uppercase tracking-wider cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
               >
                 <span>Join Zoom Class</span>
                 <span>↗</span>
@@ -141,7 +141,7 @@ export default function FeaturedMeetingCard({
               <button
                 type="button"
                 onClick={() => setShowJoinModal(true)}
-                className="text-xs text-primary-foreground/80 hover:text-white underline cursor-pointer"
+                className="text-xs text-primary-foreground/85 hover:text-white underline cursor-pointer"
               >
                 Meeting Info
               </button>
@@ -150,7 +150,7 @@ export default function FeaturedMeetingCard({
             <button
               type="button"
               onClick={() => setShowJoinModal(true)}
-              className="px-6 py-2.5 bg-tertiary text-primary font-bold text-xs rounded hover:bg-tertiary/90 transition-all uppercase tracking-wider cursor-pointer"
+              className="px-6 py-2.5 bg-tertiary-bright text-primary font-bold text-xs rounded hover:bg-tertiary-bright/90 transition-all uppercase tracking-wider cursor-pointer"
             >
               {buttonText}
             </button>

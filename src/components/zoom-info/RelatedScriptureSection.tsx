@@ -33,7 +33,7 @@ export default function RelatedScriptureSection({
   return (
     <div className="bg-secondary text-secondary-foreground p-8 rounded-xl space-y-6 border border-secondary/20 shadow-md">
       <div className="text-center space-y-4">
-        <h3 className="text-2xl font-heading font-bold text-tertiary">
+        <h3 className="text-2xl font-heading font-bold text-tertiary-bright">
           {title}
         </h3>
         <p className="text-sm text-secondary-foreground/90 max-w-2xl mx-auto">
@@ -46,7 +46,7 @@ export default function RelatedScriptureSection({
           >
             <div className="w-10 h-10 mx-auto mb-2 flex items-center justify-center">
               <svg
-                className="w-6 h-6 text-tertiary transition-transform group-hover:scale-110"
+                className="w-6 h-6 text-tertiary-bright transition-transform group-hover:scale-110"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -69,7 +69,7 @@ export default function RelatedScriptureSection({
           >
             <div className="w-10 h-10 mx-auto mb-2 flex items-center justify-center">
               <svg
-                className="w-6 h-6 text-tertiary transition-transform group-hover:scale-110"
+                className="w-6 h-6 text-tertiary-bright transition-transform group-hover:scale-110"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -92,7 +92,7 @@ export default function RelatedScriptureSection({
           >
             <div className="w-10 h-10 mx-auto mb-2 flex items-center justify-center">
               <svg
-                className="w-6 h-6 text-tertiary transition-transform group-hover:scale-110"
+                className="w-6 h-6 text-tertiary-bright transition-transform group-hover:scale-110"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

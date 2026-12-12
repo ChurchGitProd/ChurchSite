@@ -76,7 +76,7 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
               </div>
             ) : (
               <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-md transition-transform group-hover:scale-105">
-                <span className="text-xl text-tertiary">{globalSettings.logoIcon || '📚'}</span>
+                <span className="text-xl text-tertiary-bright">{globalSettings.logoIcon || '📚'}</span>
               </div>
             )}
             <div>
@@ -232,7 +232,7 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
               </div>
             ) : (
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-sm">
-                <span className="text-base text-tertiary">{globalSettings.logoIcon || '📚'}</span>
+                <span className="text-base text-tertiary-bright">{globalSettings.logoIcon || '📚'}</span>
               </div>
             )}
             <div>

@@ -19,7 +19,10 @@ const config: Config = {
           DEFAULT: "var(--secondary)",
           foreground: "var(--secondary-foreground)",
         },
-        tertiary: "var(--tertiary)",
+        tertiary: {
+          DEFAULT: "var(--tertiary)",
+          bright: "var(--tertiary-on-dark)",
+        },
         muted: {
           DEFAULT: "var(--muted)",
           foreground: "var(--muted-foreground)",

@@ -46,14 +46,17 @@ export function sanitizeImageUrl(url?: string | null): string {
     }
   }
 
-  // 2. TinaCloud prepended its domain to a local repo asset in public/ (e.g. /hero, /uploads, /documents, /images)
-  // e.g. "https://assets.tina.io/8806b500-960f-4f66-b582-b1fe3d6c3111/hero image.webp"
-  // or "https://assets.tina.io/8806b500-960f-4f66-b582-b1fe3d6c3111/uploads/Qumran Caves.jpg"
+  // 2. TinaCloud prepended its domain to a local repo asset in public/ (e.g. /uploads, /documents, /images)
+  // Normalize legacy root hero paths (/hero-image.webp, /hero image.webp) to /uploads/hero-image.webp.
   const localMatch = trimmed.match(
     /^https?:\/\/[^\/]*assets\.tina\.io\/[^\/]+(\/(?:hero[^\/?#]*|(?:uploads|documents|images)\/[^?#]*))/i
   );
   if (localMatch && localMatch[1]) {
-    return encodeURI(decodeURIComponentSafe(localMatch[1]));
+    const cleanPath = decodeURIComponentSafe(localMatch[1]);
+    if (/^\/hero(?:[\s_-]?image)?\.(?:webp|png|jpe?g)$/i.test(cleanPath)) {
+      return '/uploads/hero-image.webp';
+    }
+    return encodeURI(cleanPath);
   }
 
   // 3. Tina Cloud drops the media root from asset URLs, e.g. a file stored at
@@ -63,11 +66,19 @@ export function sanitizeImageUrl(url?: string | null): string {
     /^https?:\/\/[^\/]*assets\.tina\.io\/[^\/]+\/([^\/?#]+\.(?:webp|png|jpg|jpeg|gif|svg|ico|avif))/i
   );
   if (localRootMatch && localRootMatch[1]) {
-    return encodeURI(`${MEDIA_ROOT}/${decodeURIComponentSafe(localRootMatch[1])}`);
+    const filename = decodeURIComponentSafe(localRootMatch[1]);
+    if (/^hero(?:[\s_-]?image)?\.(?:webp|png|jpe?g)$/i.test(filename)) {
+      return '/uploads/hero-image.webp';
+    }
+    return encodeURI(`${MEDIA_ROOT}/${filename}`);
   }
 
-  // 4. Standalone relative path (e.g. "/hero image.webp")
+  // 4. Standalone relative path (e.g. "/hero-image.webp" or "/hero image.webp")
   if (trimmed.startsWith('/')) {
+    const decoded = decodeURIComponentSafe(trimmed);
+    if (/^\/hero(?:[\s_-]?image)?\.(?:webp|png|jpe?g)$/i.test(decoded)) {
+      return '/uploads/hero-image.webp';
+    }
     return encodeLocalPath(trimmed);
   }
 

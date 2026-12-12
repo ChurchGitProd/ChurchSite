@@ -13,11 +13,11 @@ export default function QuoteWidget({ quoteWidget }: QuoteWidgetProps) {
 
   return (
     <div className="bg-secondary text-secondary-foreground p-6 rounded-xl space-y-4 shadow-sm">
-      <span className="text-2xl text-tertiary block">🔖</span>
+      <span className="text-2xl text-tertiary-bright block">🔖</span>
       <p className="text-xs italic leading-relaxed font-sans">
         &ldquo;{quote}&rdquo;
       </p>
-      <span className="block text-[10px] font-bold text-tertiary uppercase tracking-widest">
+      <span className="block text-[10px] font-bold text-tertiary-bright uppercase tracking-widest">
         — {author}
       </span>
     </div>
