@@ -24,35 +24,35 @@ export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] =
-    await cachedTinaQuery(
-      ['home-page-bundle'],
-      () =>
-        Promise.all([
-          client.queries.home({ relativePath: "index.md" }),
-          client.queries.zoomInfo({ relativePath: "index.md" }).catch(() => null),
-          fetchAllConnectionNodes(
-            (vars) => client.queries.videoConnection(vars),
-            "videoConnection"
-          ).catch(() => []),
-          fetchAllConnectionNodes(
-            (vars) => client.queries.lessonConnection(vars),
-            "lessonConnection"
-          ).catch(() => []),
-          fetchAllConnectionNodes(
-            (vars) => client.queries.bibleReferenceConnection(vars),
-            "bibleReferenceConnection"
-          ).catch(() => []),
-          fetchAllConnectionNodes(
-            (vars) => client.queries.bibleImageConnection(vars),
-            "bibleImageConnection"
-          ).catch(() => []),
-          fetchAllConnectionNodes(
-            (vars) => client.queries.bookConnection(vars),
-            "bookConnection"
-          ).catch(() => []),
-        ]),
-      60
-    );
+    await Promise.all([
+      cachedTinaQuery(['home-static'], () => client.queries.home({ relativePath: "index.md" }), 60),
+      cachedTinaQuery(['home-zoom'], () => client.queries.zoomInfo({ relativePath: "index.md" }), 60).catch(() => null),
+      cachedTinaQuery(
+        ['home-videos'],
+        () => fetchAllConnectionNodes((vars) => client.queries.videoConnection(vars), "videoConnection"),
+        60
+      ).catch(() => []),
+      cachedTinaQuery(
+        ['home-lessons'],
+        () => fetchAllConnectionNodes((vars) => client.queries.lessonConnection(vars), "lessonConnection"),
+        60
+      ).catch(() => []),
+      cachedTinaQuery(
+        ['home-refs'],
+        () => fetchAllConnectionNodes((vars) => client.queries.bibleReferenceConnection(vars), "bibleReferenceConnection"),
+        60
+      ).catch(() => []),
+      cachedTinaQuery(
+        ['home-images'],
+        () => fetchAllConnectionNodes((vars) => client.queries.bibleImageConnection(vars), "bibleImageConnection"),
+        60
+      ).catch(() => []),
+      cachedTinaQuery(
+        ['home-books'],
+        () => fetchAllConnectionNodes((vars) => client.queries.bookConnection(vars), "bookConnection"),
+        60
+      ).catch(() => []),
+    ]);
   const data = homeData.data.home;
   const seminar = resolveUpcomingZoomSeminar(zoomInfoData?.data?.zoomInfo);
   const featuredVideos = resolveFeaturedVideos(videoNodes);
@@ -65,7 +65,8 @@ export default async function Home() {
     author: b.author as string,
     description: b.description as string,
     coverImage: b.coverImage as string,
-    downloadLink: ((b as any).pdfUrl as string) || (b.pdfFile as string) || `/books/${b._sys?.filename}`,
+    downloadLink: ((b as any).pdfUrl as string) || (b.pdfFile as string) || null,
+    detailLink: `/books/${b._sys?.filename}`,
   }));
 
   return (

@@ -2,13 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { NAV_SECTIONS, TOP_NAV_HOME, TOP_NAV_ABOUT, TOP_NAV_CONTACT, OTHER_TOP_NAV_LINKS, globalSettings } from '@/lib/navConfig';
+import { useRouter } from 'next/navigation';
+import { NAV_SECTIONS, TOP_NAV_HOME, OTHER_TOP_NAV_LINKS, globalSettings } from '@/lib/navConfig';
 
 interface HeaderProps {
   activePage?: string;
 }
 
 export default function Header({ activePage = 'home' }: HeaderProps) {
+  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openSubmenus, setOpenSubmenus] = useState<{ [key: string]: boolean }>({
     bible: false,
@@ -43,6 +46,13 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
       ...prev,
       [menu]: !prev[menu],
     }));
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    setIsMobileMenuOpen(false);
+    router.push(q ? `/lessons?q=${encodeURIComponent(q)}` : '/lessons');
   };
 
   const closeMenu = () => {
@@ -155,16 +165,23 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
           {/* Right Header Actions */}
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Desktop Search Input */}
-            <div className="relative hidden sm:block">
+            <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
               <input
-                type="text"
-                placeholder="Search scriptures, commentaries..."
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search scriptures, lessons..."
+                aria-label="Search scriptures and bible lessons"
                 className="w-56 md:w-64 pl-9 pr-4 py-2 text-xs rounded-lg bg-muted border border-border focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
               />
-              <span className="absolute left-3 top-2.5 text-muted-foreground text-sm" aria-hidden="true">
+              <button
+                type="submit"
+                aria-label="Submit search"
+                className="absolute left-3 top-2.5 text-muted-foreground hover:text-primary text-sm"
+              >
                 🔍
-              </span>
-            </div>
+              </button>
+            </form>
 
             {/* Mobile Hamburger Button */}
             <button
@@ -236,16 +253,23 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
         {/* Scrollable Navigation Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] p-4 space-y-4">
           {/* Mobile Search Input */}
-          <div className="relative sm:hidden">
+          <form onSubmit={handleSearchSubmit} className="relative sm:hidden">
             <input
-              type="text"
-              placeholder="Search scriptures, commentaries..."
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search scriptures, lessons..."
+              aria-label="Search scriptures and bible lessons"
               className="w-full pl-9 pr-4 py-2.5 text-xs rounded-lg bg-muted border border-border focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground"
             />
-            <span className="absolute left-3 top-3 text-muted-foreground text-xs" aria-hidden="true">
+            <button
+              type="submit"
+              aria-label="Submit search"
+              className="absolute left-3 top-3 text-muted-foreground hover:text-primary text-xs"
+            >
               🔍
-            </span>
-          </div>
+            </button>
+          </form>
 
           <nav className="space-y-1 font-sans text-sm" aria-label="Mobile Navigation Links">
             {/* Home Link */}

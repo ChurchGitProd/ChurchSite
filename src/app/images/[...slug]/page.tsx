@@ -11,6 +11,7 @@ import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { sanitizeImageUrl } from '@/lib/media';
 import { refTitle } from '@/lib/featured';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 interface ImagePageProps {
   params: {
@@ -92,29 +93,28 @@ export default async function ImageDetailPage({ params }: ImagePageProps) {
 
   try {
     [imageRes, pageRes] = await Promise.all([
-      client.queries
-        .bibleImage({ relativePath: relPath }, { fetchOptions: { cache: 'no-store' } })
-        .catch(async () => {
-          const targetFilename = Array.isArray(params.slug)
-            ? params.slug[params.slug.length - 1]
-            : params.slug;
-          const nodes = await fetchAllConnectionNodes(
-            (vars) =>
-              client.queries.bibleImageConnection(vars, {
-                fetchOptions: { cache: 'no-store' },
-              }),
-            'bibleImageConnection'
-          );
-          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
-          if (match?._sys?.relativePath) {
-            return client.queries.bibleImage(
-              { relativePath: match._sys.relativePath },
-              { fetchOptions: { cache: 'no-store' } }
-            );
-          }
-          throw new Error('Image not found');
-        }),
-      client.queries.images({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
+      cachedTinaQuery(
+        ['image-detail', relPath],
+        () =>
+          client.queries
+            .bibleImage({ relativePath: relPath })
+            .catch(async () => {
+              const targetFilename = Array.isArray(params.slug)
+                ? params.slug[params.slug.length - 1]
+                : params.slug;
+              const nodes = await fetchAllConnectionNodes(
+                (vars) => client.queries.bibleImageConnection(vars),
+                'bibleImageConnection'
+              );
+              const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+              if (match?._sys?.relativePath) {
+                return client.queries.bibleImage({ relativePath: match._sys.relativePath });
+              }
+              throw new Error('Image not found');
+            }),
+        60
+      ),
+      cachedTinaQuery(['images-index'], () => client.queries.images({ relativePath: 'index.md' }), 60),
     ]);
   } catch {
     notFound();

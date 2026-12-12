@@ -15,6 +15,8 @@ if (typeof dns.setDefaultResultOrder === 'function') {
   }
 }
 
+const MAX_MIRROR_BYTES = 20 * 1024 * 1024; // 20 MB cap for serverless mirroring
+
 async function fetchGoogleDrivePdfBuffer(fileId: string): Promise<Buffer | null> {
   const headers = {
     'User-Agent':
@@ -30,9 +32,17 @@ async function fetchGoogleDrivePdfBuffer(fileId: string): Promise<Buffer | null>
     const res = await fetch(url, { headers, redirect: 'follow', cache: 'no-store' });
     if (!res.ok) continue;
 
+    const declaredLength = Number(res.headers.get('content-length') || 0);
+    if (declaredLength > MAX_MIRROR_BYTES) {
+      return null;
+    }
+
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     const arrayBuf = await res.arrayBuffer();
     const buf = Buffer.from(arrayBuf);
+    if (buf.length > MAX_MIRROR_BYTES) {
+      return null;
+    }
 
     // Check for real PDF header (%PDF-) or explicit PDF content-type
     if (

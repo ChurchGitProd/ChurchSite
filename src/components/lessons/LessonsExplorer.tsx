@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import LessonCard, { LessonCardData } from './LessonCard';
 import { Search, Globe, BookOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { mergeAvailableLanguages } from '@/lib/languages';
@@ -22,7 +22,17 @@ export default function LessonsExplorer({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDivision, setSelectedDivision] = useState('All Divisions');
   const [selectedLanguage, setSelectedLanguage] = useState('All Languages');
+  const [selectedGenre, setSelectedGenre] = useState('All Genres');
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) {
+      setSearchQuery(q);
+      setCurrentPage(1);
+    }
+  }, []);
 
   // Dynamically derive divisions from default list + all lesson documents
   const allDivisions = useMemo(() => {
@@ -32,6 +42,15 @@ export default function LessonsExplorer({
     });
     return Array.from(set).sort();
   }, [lessons, divisions]);
+
+  // Dynamically derive genres from all lesson documents
+  const allGenres = useMemo(() => {
+    const set = new Set<string>();
+    lessons.forEach((l) => {
+      if (l.genre) set.add(l.genre);
+    });
+    return ['All Genres', ...Array.from(set).sort()];
+  }, [lessons]);
 
   // Dynamically derive available languages from base list + all uploaded/imported lessons
   const availableLanguages = useMemo(
@@ -56,7 +75,14 @@ export default function LessonsExplorer({
         }
       }
 
-      // 3. Search query
+      // 3. Genre filter
+      if (selectedGenre !== 'All Genres') {
+        if (lesson.genre !== selectedGenre) {
+          return false;
+        }
+      }
+
+      // 4. Search query
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = lesson.title.toLowerCase().includes(q);
@@ -64,6 +90,9 @@ export default function LessonsExplorer({
         const matchesRef = lesson.reference.toLowerCase().includes(q);
         const matchesTeacher = lesson.teacher.toLowerCase().includes(q);
         const matchesDiv = lesson.division.toLowerCase().includes(q);
+        const matchesGenre = lesson.genre
+          ? lesson.genre.toLowerCase().includes(q)
+          : false;
         const matchesLanguage = lesson.language
           ? lesson.language.toLowerCase().includes(q)
           : false;
@@ -74,6 +103,7 @@ export default function LessonsExplorer({
           !matchesRef &&
           !matchesTeacher &&
           !matchesDiv &&
+          !matchesGenre &&
           !matchesLanguage
         ) {
           return false;
@@ -82,7 +112,7 @@ export default function LessonsExplorer({
 
       return true;
     });
-  }, [lessons, searchQuery, selectedDivision, selectedLanguage]);
+  }, [lessons, searchQuery, selectedDivision, selectedLanguage, selectedGenre]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLessons.length / ITEMS_PER_PAGE));
   const validCurrentPage = Math.min(currentPage, totalPages);
@@ -107,6 +137,11 @@ export default function LessonsExplorer({
     setCurrentPage(1);
   };
 
+  const handleGenreChange = (val: string) => {
+    setSelectedGenre(val);
+    setCurrentPage(1);
+  };
+
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
@@ -117,13 +152,15 @@ export default function LessonsExplorer({
     setSearchQuery('');
     setSelectedDivision('All Divisions');
     setSelectedLanguage('All Languages');
+    setSelectedGenre('All Genres');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedDivision !== 'All Divisions' ||
-    selectedLanguage !== 'All Languages';
+    selectedLanguage !== 'All Languages' ||
+    selectedGenre !== 'All Genres';
 
   return (
     <div className="space-y-4">
@@ -231,6 +268,22 @@ export default function LessonsExplorer({
               </select>
             </div>
 
+            {/* 3. Genre Filter Dropdown */}
+            <div className="relative">
+              <select
+                value={selectedGenre}
+                onChange={(e) => handleGenreChange(e.target.value)}
+                aria-label="Filter by Genre"
+                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
+              >
+                {allGenres.map((genre) => (
+                  <option key={genre} value={genre}>
+                    {genre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Clear Filters Button */}
             {hasActiveFilters && (
               <button
@@ -259,8 +312,10 @@ export default function LessonsExplorer({
             <BookOpen className="w-5 h-5 text-tertiary" />
             <span>All Bible Lessons &amp; PDFs</span>
           </h3>
-          {(selectedLanguage !== 'All Languages' || selectedDivision !== 'All Divisions') && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {(selectedLanguage !== 'All Languages' ||
+            selectedDivision !== 'All Divisions' ||
+            selectedGenre !== 'All Genres') && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
               <span>Filtering by:</span>
               {selectedLanguage !== 'All Languages' && (
                 <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
@@ -270,6 +325,11 @@ export default function LessonsExplorer({
               {selectedDivision !== 'All Divisions' && (
                 <span className="px-2 py-0.5 bg-tertiary/15 text-tertiary font-bold rounded">
                   {selectedDivision}
+                </span>
+              )}
+              {selectedGenre !== 'All Genres' && (
+                <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
+                  {selectedGenre}
                 </span>
               )}
             </div>

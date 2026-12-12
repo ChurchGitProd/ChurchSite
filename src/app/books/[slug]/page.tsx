@@ -4,8 +4,8 @@ import { notFound } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
-import DownloadButton from '@/components/common/DownloadButton';
 import BookDetailActions from '@/components/books/BookDetailActions';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
 import { refTitle } from '@/lib/featured';
 import { sanitizeImageUrl } from '@/lib/media';
@@ -60,13 +60,15 @@ export default async function BookDetailPage({ params }: BookPageProps) {
 
   try {
     [bookRes, pageRes] = await Promise.all([
-      client.queries.book(
-        { relativePath: `${params.slug}.mdx` },
-        { fetchOptions: { cache: 'no-store' } }
+      cachedTinaQuery(
+        ['book-detail', params.slug],
+        () => client.queries.book({ relativePath: `${params.slug}.mdx` }),
+        60
       ),
-      client.queries.books(
-        { relativePath: 'index.md' },
-        { fetchOptions: { cache: 'no-store' } }
+      cachedTinaQuery(
+        ['books-index'],
+        () => client.queries.books({ relativePath: 'index.md' }),
+        60
       ),
     ]);
   } catch {

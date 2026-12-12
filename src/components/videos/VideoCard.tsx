@@ -7,6 +7,7 @@ export interface VideoCardData {
   slug: string;
   title: string;
   series: string;
+  genre?: string | null;
   speaker: string;
   scripture: string;
   duration: string;
@@ -61,11 +62,18 @@ export default function VideoCard({ video }: VideoCardProps) {
             <span className="text-[10px] font-bold text-tertiary uppercase tracking-widest truncate">
               {video.series}
             </span>
-            {video.language && (
-              <span className="text-[9px] font-semibold text-muted-foreground uppercase px-1.5 py-0.5 bg-muted rounded border border-border/50 shrink-0">
-                {video.language}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {video.genre && (
+                <span className="text-[9px] font-semibold text-primary uppercase px-1.5 py-0.5 bg-primary/10 rounded border border-primary/20">
+                  {video.genre}
+                </span>
+              )}
+              {video.language && (
+                <span className="text-[9px] font-semibold text-muted-foreground uppercase px-1.5 py-0.5 bg-muted rounded border border-border/50">
+                  {video.language}
+                </span>
+              )}
+            </div>
           </div>
           <Link href={`/videos/${video.slug}`}>
             <h4 className="font-heading font-bold text-base text-primary group-hover:text-tertiary transition-colors line-clamp-1">

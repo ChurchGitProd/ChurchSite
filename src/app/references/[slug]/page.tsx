@@ -6,6 +6,7 @@ import AnnouncementBar from '@/components/home/AnnouncementBar';
 import { TinaMarkdown } from 'tinacms/dist/rich-text';
 import { ArrowLeft, User, BookOpen } from 'lucide-react';
 import { client } from '../../../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { refTitle } from '@/lib/featured';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
@@ -57,8 +58,16 @@ export default async function ReferenceDetailPage({ params }: ReferencePageProps
 
   try {
     [referenceRes, pageRes] = await Promise.all([
-      client.queries.bibleReference({ relativePath: `${params.slug}.mdx` }, { fetchOptions: { cache: 'no-store' } }),
-      client.queries.references({ relativePath: 'index.md' }, { fetchOptions: { cache: 'no-store' } }),
+      cachedTinaQuery(
+        ['reference-detail', params.slug],
+        () => client.queries.bibleReference({ relativePath: `${params.slug}.mdx` }),
+        60
+      ),
+      cachedTinaQuery(
+        ['references-index'],
+        () => client.queries.references({ relativePath: 'index.md' }),
+        60
+      ),
     ]);
   } catch {
     notFound();

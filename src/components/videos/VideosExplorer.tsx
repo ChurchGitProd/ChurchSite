@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search, ChevronLeft, ChevronRight, Globe, ListVideo } from 'lucide-react';
 import VideoCard, { VideoCardData } from './VideoCard';
 import { mergeAvailableLanguages } from '@/lib/languages';
@@ -22,7 +22,17 @@ export default function VideosExplorer({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlaylist, setSelectedPlaylist] = useState('All Playlists');
   const [selectedLanguage, setSelectedLanguage] = useState('All Languages');
+  const [selectedGenre, setSelectedGenre] = useState('All Genres');
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) {
+      setSearchQuery(q);
+      setCurrentPage(1);
+    }
+  }, []);
 
   const displayLecturesTitle = lecturesTitle || 'All Lectures & Seminars';
 
@@ -31,6 +41,15 @@ export default function VideosExplorer({
     () => [
       'All Playlists',
       ...Array.from(new Set(videos.map((v) => v.series).filter(Boolean))).sort(),
+    ],
+    [videos]
+  );
+
+  // Genre options derived dynamically from videos
+  const genreOptions = useMemo(
+    () => [
+      'All Genres',
+      ...Array.from(new Set(videos.map((v) => v.genre).filter(Boolean) as string[])).sort(),
     ],
     [videos]
   );
@@ -58,12 +77,20 @@ export default function VideosExplorer({
         }
       }
 
-      // 3. Search Query
+      // 3. Genre Filter
+      if (selectedGenre !== 'All Genres') {
+        if (item.genre !== selectedGenre) {
+          return false;
+        }
+      }
+
+      // 4. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = item.title.toLowerCase().includes(q);
         const matchesScripture = item.scripture.toLowerCase().includes(q);
         const matchesPlaylist = item.series.toLowerCase().includes(q);
+        const matchesGenre = item.genre ? item.genre.toLowerCase().includes(q) : false;
         const matchesDescription = item.description.toLowerCase().includes(q);
         const matchesLanguage = item.language ? item.language.toLowerCase().includes(q) : false;
 
@@ -71,6 +98,7 @@ export default function VideosExplorer({
           !matchesTitle &&
           !matchesScripture &&
           !matchesPlaylist &&
+          !matchesGenre &&
           !matchesDescription &&
           !matchesLanguage
         ) {
@@ -80,7 +108,7 @@ export default function VideosExplorer({
 
       return true;
     });
-  }, [videos, searchQuery, selectedPlaylist, selectedLanguage]);
+  }, [videos, searchQuery, selectedPlaylist, selectedLanguage, selectedGenre]);
 
   const totalPages = Math.max(1, Math.ceil(filteredVideos.length / ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -107,6 +135,11 @@ export default function VideosExplorer({
     setCurrentPage(1);
   };
 
+  const handleGenreChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelectedGenre(e.target.value);
+    setCurrentPage(1);
+  };
+
   const handleLanguageSelect = (lang: string) => {
     setSelectedLanguage(lang);
     setCurrentPage(1);
@@ -116,13 +149,15 @@ export default function VideosExplorer({
     setSearchQuery('');
     setSelectedPlaylist('All Playlists');
     setSelectedLanguage('All Languages');
+    setSelectedGenre('All Genres');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedPlaylist !== 'All Playlists' ||
-    selectedLanguage !== 'All Languages';
+    selectedLanguage !== 'All Languages' ||
+    selectedGenre !== 'All Genres';
 
   return (
     <div className="space-y-4">
@@ -229,6 +264,22 @@ export default function VideosExplorer({
               </select>
             </div>
 
+            {/* 3. Genre Filter Dropdown */}
+            <div className="relative">
+              <select
+                value={selectedGenre}
+                onChange={handleGenreChange}
+                aria-label="Filter by Genre"
+                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
+              >
+                {genreOptions.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Clear Filters Button */}
             {hasActiveFilters && (
               <button
@@ -257,8 +308,10 @@ export default function VideosExplorer({
             <ListVideo className="w-5 h-5 text-tertiary" />
             <span>{displayLecturesTitle}</span>
           </h3>
-          {(selectedLanguage !== 'All Languages' || selectedPlaylist !== 'All Playlists') && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          {(selectedLanguage !== 'All Languages' ||
+            selectedPlaylist !== 'All Playlists' ||
+            selectedGenre !== 'All Genres') && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
               <span>Filtering by:</span>
               {selectedLanguage !== 'All Languages' && (
                 <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
@@ -268,6 +321,11 @@ export default function VideosExplorer({
               {selectedPlaylist !== 'All Playlists' && (
                 <span className="px-2 py-0.5 bg-tertiary/15 text-tertiary font-bold rounded">
                   {selectedPlaylist}
+                </span>
+              )}
+              {selectedGenre !== 'All Genres' && (
+                <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
+                  {selectedGenre}
                 </span>
               )}
             </div>

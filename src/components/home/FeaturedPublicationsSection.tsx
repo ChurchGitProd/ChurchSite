@@ -10,6 +10,7 @@ interface BookItem {
   description?: string | null;
   coverImage?: string | null;
   downloadLink?: string | null;
+  detailLink?: string | null;
 }
 
 interface FeaturedPublicationsData {
@@ -29,7 +30,8 @@ const DEFAULT_BOOKS: BookItem[] = [
     description:
       'A deep dive into the legal, historical, and spiritual ramifications of the covenant made in Genesis 15.',
     coverImage: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?w=200&h=267&fit=crop',
-    downloadLink: '/books',
+    downloadLink: null,
+    detailLink: '/books',
   },
   {
     badge: 'Book Highlight',
@@ -38,7 +40,8 @@ const DEFAULT_BOOKS: BookItem[] = [
     description:
       'The grammatical-historical method outlined with practical textual analysis exercises.',
     coverImage: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=267&fit=crop',
-    downloadLink: '/books',
+    downloadLink: null,
+    detailLink: '/books',
   },
 ];
 
@@ -99,15 +102,22 @@ export default function FeaturedPublicationsSection({ data }: FeaturedPublicatio
                 <span className="text-xs text-muted-foreground">
                   Author: {book.author}
                 </span>
-                <DownloadButton
-                  file={book.downloadLink || undefined}
-                  filename={`${slugify(book.title)}.pdf`}
-                  disabled={!book.downloadLink}
-                  disabledTooltip={`${book.title || 'This book'} PDF is not yet available for download`}
-                  className="text-xs font-bold text-primary hover:text-tertiary transition-colors"
-                >
-                  {book.downloadLink ? 'Download PDF' : 'Download PDF (Unavailable)'}
-                </DownloadButton>
+                {book.downloadLink ? (
+                  <DownloadButton
+                    file={book.downloadLink}
+                    filename={`${slugify(book.title)}.pdf`}
+                    className="text-xs font-bold text-primary hover:text-tertiary transition-colors"
+                  >
+                    Download PDF
+                  </DownloadButton>
+                ) : (
+                  <Link
+                    href={book.detailLink || '/books'}
+                    className="text-xs font-bold text-primary hover:text-tertiary transition-colors"
+                  >
+                    View Book →
+                  </Link>
+                )}
               </div>
             </div>
           </div>

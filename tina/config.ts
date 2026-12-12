@@ -249,7 +249,7 @@ export default defineConfig({
                 .replace(/[^a-z0-9]+/g, "-")
                 .replace(/^-+|-+$/g, "")
                 .slice(0, 80);
-              return slug || "lesson";
+              return slug || `lesson-${Date.now().toString(36).slice(-4)}`;
             },
           },
         },
@@ -307,6 +307,14 @@ export default defineConfig({
             required: true,
             description:
               "Pick the lesson's division or series. To add or remove options, open the 'Biblical Divisions' collection in the left sidebar and create or delete a division.",
+          },
+          {
+            type: "reference",
+            name: "genre",
+            label: "Biblical Genre",
+            collections: ["genre"],
+            description:
+              "Optional Biblical genre tag (e.g. Law, History, Wisdom, Prophecy, Epistles) for filtering lessons. Manage options in 'Biblical Genres'.",
           },
           {
             type: "string",
@@ -562,7 +570,7 @@ export default defineConfig({
                 .replace(/[^a-z0-9]+/g, "-")
                 .replace(/^-+|-+$/g, "")
                 .slice(0, 80);
-              return slug || "video";
+              return slug || `video-${Date.now().toString(36).slice(-4)}`;
             },
           },
         },
@@ -581,6 +589,14 @@ export default defineConfig({
             required: true,
             description:
               "Pick which playlist this video belongs to. To manage playlists, open 'Playlists' in the sidebar.",
+          },
+          {
+            type: "reference",
+            name: "genre",
+            label: "Biblical Genre",
+            collections: ["genre"],
+            description:
+              "Optional Biblical genre tag (e.g. Gospels, Prophecy, Apologetics, Devotional) for filtering videos. Manage options in 'Biblical Genres'.",
           },
           {
             type: "string",
@@ -2363,63 +2379,6 @@ type: "string",
         ],
       },
 
-      {
-        name: "page",
-        label: "Standard Pages",
-        path: "content/pages",
-        format: "mdx",
-        match: {
-          include: "*",
-          exclude: "index",
-        },
-        fields: [
-          {
-            type: "string",
-            name: "title",
-            label: "Title",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "description",
-            label: "Description",
-            required: true,
-          },
-          {
-            type: "object",
-            name: "hero",
-            label: "Hero Section",
-            fields: [
-              {
-                type: "string",
-                name: "headline",
-                label: "Headline",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "subheadline",
-                label: "Subheadline",
-              },
-              {
-                type: "string",
-                name: "ctaText",
-                label: "CTA Button Text",
-              },
-              {
-                type: "string",
-                name: "ctaLink",
-                label: "CTA Button Link",
-              },
-              {
-                type: "image",
-                name: "heroImage",
-                label: "Hero Image",
-              },
-            ],
-          },
-        ],
-      },
       {
         name: "global",
         label: "Website Navigation & Branding",

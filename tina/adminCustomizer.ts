@@ -939,7 +939,6 @@ export function setupAdminEnhancements() {
       { href: "#/collections/book/", label: "CONTENT LIBRARY" },
       { href: "#/collections/home/", label: "SITE PAGES" },
       { href: "#/collections/books/", label: "DIRECTORY SETTINGS" },
-      { href: "#/collections/page/", label: "GENERAL" },
     ];
 
     categoryMappings.forEach(({ href, label }) => {
@@ -1207,21 +1206,6 @@ export function setupAdminEnhancements() {
             </div>
           </div>
 
-          <!-- SECTION: GENERAL -->
-          <div class="scriptura-section-head">
-            <h2 class="scriptura-section-title">GENERAL</h2>
-          </div>
-          <div class="scriptura-grid-4">
-            <div class="scriptura-card">
-              <div class="scriptura-card-name">Standard Pages</div>
-              <p class="scriptura-card-desc">General site pages and secondary institutional content.</p>
-              <div class="scriptura-card-footer">
-                <a href="#/collections/page/~" class="scriptura-card-link">View Pages &rarr;</a>
-                <a href="#/collections/new/page" class="scriptura-card-action-btn">+ Add Page</a>
-              </div>
-            </div>
-          </div>
-
           <!-- 11. EDITORIAL GUIDANCE -->
           <div class="scriptura-guide-card">
             <div class="scriptura-guide-title">
@@ -1251,45 +1235,6 @@ export function setupAdminEnhancements() {
         pageContainer.appendChild(dashboardEl);
       }
     }
-  }
-
-  function attachYouTubeDurationSafeguard() {
-    const urlInputs = document.querySelectorAll<HTMLInputElement>('input[name="videoUrl"], input[name$=".videoUrl"]');
-    urlInputs.forEach((urlInput) => {
-      if (urlInput.dataset.ytDurationBound) return;
-      urlInput.dataset.ytDurationBound = "true";
-
-      const fetchAndSetDuration = async () => {
-        const val = urlInput.value?.trim();
-        if (!val) return;
-        const isYt = val.includes("youtube.com") || val.includes("youtu.be");
-        if (!isYt) return;
-
-        const form = urlInput.closest("form") || document;
-        const durationInput = form.querySelector<HTMLInputElement>('input[name="duration"], input[name$=".duration"]');
-        if (!durationInput) return;
-
-        try {
-          const res = await fetch(`/api/youtube/duration?url=${encodeURIComponent(val)}`);
-          const data = await res.json();
-          if (data && data.success && data.duration) {
-            const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
-            if (nativeInputValueSetter) {
-              nativeInputValueSetter.call(durationInput, data.duration);
-            } else {
-              durationInput.value = data.duration;
-            }
-            durationInput.dispatchEvent(new Event("input", { bubbles: true }));
-            durationInput.dispatchEvent(new Event("change", { bubbles: true }));
-            durationInput.dispatchEvent(new Event("blur", { bubbles: true }));
-          }
-        } catch {
-          // Dual safeguard non-blocking
-        }
-      };
-
-      urlInput.addEventListener("blur", fetchAndSetDuration);
-    });
   }
 
   function injectAddPlaylistButton() {
@@ -1496,6 +1441,38 @@ export function setupAdminEnhancements() {
               </span>
             </div>
 
+            <div>
+              <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                Biblical Genre <span style="font-weight: 400; color: #64748b;">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                list="playlist-modal-genres-list"
+                id="playlist-genre-input"
+                placeholder="e.g. Gospels, Prophecy, Wisdom, Epistles, Devotional..."
+                style="
+                  width: 100%;
+                  padding: 10px 12px;
+                  font-size: 13px;
+                  border: 1px solid #cbd5e1;
+                  border-radius: 6px;
+                  box-sizing: border-box;
+                  outline: none;
+                  background: #ffffff;
+                "
+              />
+              <datalist id="playlist-modal-genres-list">
+                <option value="Gospels">
+                <option value="Law / Pentateuch">
+                <option value="History">
+                <option value="Wisdom & Poetry">
+                <option value="Prophecy">
+                <option value="Epistles">
+                <option value="Devotional">
+                <option value="Doctrine & Theology">
+              </datalist>
+            </div>
+
             <div id="playlist-import-status" style="display: none; padding: 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;"></div>
 
             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px;">
@@ -1551,6 +1528,7 @@ export function setupAdminEnhancements() {
     const urlInput = modal.querySelector('#playlist-url-input') as HTMLInputElement;
     const nameInput = modal.querySelector('#playlist-name-input') as HTMLInputElement;
     const langInput = modal.querySelector('#playlist-lang-input') as HTMLInputElement;
+    const genreInput = modal.querySelector('#playlist-genre-input') as HTMLInputElement;
     const submitBtn = modal.querySelector('#submit-playlist-modal-btn') as HTMLButtonElement;
     const cancelBtn = modal.querySelector('#cancel-playlist-modal-btn') as HTMLButtonElement;
     const statusDiv = modal.querySelector('#playlist-import-status') as HTMLDivElement;
@@ -1561,6 +1539,7 @@ export function setupAdminEnhancements() {
       urlInput.disabled = false;
       nameInput.disabled = false;
       langInput.disabled = false;
+      genreInput.disabled = false;
       submitBtn.textContent = 'Try Again';
     };
 
@@ -1569,6 +1548,7 @@ export function setupAdminEnhancements() {
       const playlistUrl = urlInput.value.trim();
       const playlistName = nameInput.value.trim();
       const language = langInput.value.trim();
+      const genre = genreInput.value.trim();
 
       if (!playlistUrl) return;
 
@@ -1577,6 +1557,7 @@ export function setupAdminEnhancements() {
       urlInput.disabled = true;
       nameInput.disabled = true;
       langInput.disabled = true;
+      genreInput.disabled = true;
       submitBtn.textContent = 'Importing... ⏳';
 
       statusDiv.style.display = 'block';
@@ -1590,7 +1571,7 @@ export function setupAdminEnhancements() {
         const res = await fetch('/api/youtube/playlist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playlistUrl, playlistName, language, parseOnly: hasTinaApi }),
+          body: JSON.stringify({ playlistUrl, playlistName, language, genre, parseOnly: hasTinaApi }),
         });
         const data = await res.json();
 
@@ -1630,6 +1611,18 @@ export function setupAdminEnhancements() {
             { skipIfExists: true }
           );
 
+          if (data.genreSlug && data.genreName) {
+            await saveDocumentViaTina(
+              'genre',
+              `${data.genreSlug}.md`,
+              {
+                title: data.genreName,
+                description: `Biblical resources and video lectures tagged under ${data.genreName}.`,
+              },
+              { skipIfExists: true }
+            );
+          }
+
           savedCount = 0;
           for (let i = 0; i < data.videos.length; i++) {
             const v = data.videos[i];
@@ -1637,6 +1630,7 @@ export function setupAdminEnhancements() {
             await saveDocumentViaTina('video', v.relativePath, {
               title: v.title,
               series: data.seriesRelPath,
+              ...(v.genre ? { genre: v.genre } : {}),
               speaker: data.speakerRelPath,
               scripture: v.scripture || 'Scripture Study',
               duration: v.duration || '0:00',
@@ -1873,10 +1867,10 @@ export function setupAdminEnhancements() {
           border-bottom: 2px solid #c8a46a;
         ">
           <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
-            <span>📄</span> Import Google Drive PDF Folder
+            <span>📄</span> Import Google Drive PDF / Folder
           </h3>
           <p style="margin: 0; font-size: 12px; color: #dfbe87; line-height: 1.4;">
-            Automatically creates a folder under Bible Lessons and generates a lesson record for every PDF inside.
+            Paste a Drive folder link (imports all PDFs) or a single Google Drive PDF link. Automatically creates .mdx files &amp; optionally uploads to R2.
           </p>
           <button id="close-drive-modal-btn" type="button" style="
             position: absolute;
@@ -1900,13 +1894,13 @@ export function setupAdminEnhancements() {
           <form id="drive-import-form" style="display: flex; flex-direction: column; gap: 16px; margin: 0;">
             <div>
               <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
-                Google Drive Folder Link <span style="color: #e11d48;">*</span>
+                Google Drive Folder or PDF File Link <span style="color: #e11d48;">*</span>
               </label>
               <input
                 type="url"
                 id="drive-url-input"
                 required
-                placeholder="https://drive.google.com/drive/folders/..."
+                placeholder="https://drive.google.com/drive/folders/... or https://drive.google.com/file/d/.../view"
                 style="
                   width: 100%;
                   padding: 10px 12px;
@@ -1918,7 +1912,7 @@ export function setupAdminEnhancements() {
                 "
               />
               <span style="display: block; font-size: 11px; color: #64748b; margin-top: 4px;">
-                Folder sharing must be set to "Anyone with the link" (Viewer).
+                Folder or file sharing must be set to "Anyone with the link" (Viewer).
               </span>
             </div>
 
@@ -1972,8 +1966,61 @@ export function setupAdminEnhancements() {
                 <option value="Malayalam">
               </datalist>
               <span style="display: block; font-size: 11px; color: #64748b; margin-top: 4px;">
-                Select from suggestions or type any custom language. Leave blank to auto-detect from folder name.
+                Select from suggestions or type any custom language. Leave blank to auto-detect from folder or title.
               </span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div>
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                  Division / Series <span style="font-weight: 400; color: #64748b;">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  id="drive-division-input"
+                  placeholder="e.g. Daily Manna, Pentateuch..."
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    font-size: 13px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    box-sizing: border-box;
+                    outline: none;
+                  "
+                />
+              </div>
+              <div>
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+                  Biblical Genre <span style="font-weight: 400; color: #64748b;">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  list="drive-modal-genres-list"
+                  id="drive-genre-input"
+                  placeholder="e.g. Gospels, Prophecy..."
+                  style="
+                    width: 100%;
+                    padding: 10px 12px;
+                    font-size: 13px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 6px;
+                    box-sizing: border-box;
+                    outline: none;
+                    background: #ffffff;
+                  "
+                />
+                <datalist id="drive-modal-genres-list">
+                  <option value="Gospels">
+                  <option value="Law / Pentateuch">
+                  <option value="History">
+                  <option value="Wisdom & Poetry">
+                  <option value="Prophecy">
+                  <option value="Epistles">
+                  <option value="Devotional">
+                  <option value="Doctrine & Theology">
+                </datalist>
+              </div>
             </div>
 
             <div id="drive-import-status" style="display: none; padding: 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;"></div>
@@ -2010,7 +2057,7 @@ export function setupAdminEnhancements() {
                   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
                 "
               >
-                Import PDF Folder 🚀
+                Import PDF(s) 🚀
               </button>
             </div>
           </form>
@@ -2031,6 +2078,8 @@ export function setupAdminEnhancements() {
     const urlInput = modal.querySelector('#drive-url-input') as HTMLInputElement;
     const nameInput = modal.querySelector('#drive-name-input') as HTMLInputElement;
     const langInput = modal.querySelector('#drive-lang-input') as HTMLInputElement;
+    const divisionInput = modal.querySelector('#drive-division-input') as HTMLInputElement;
+    const genreInput = modal.querySelector('#drive-genre-input') as HTMLInputElement;
     const submitBtn = modal.querySelector('#submit-drive-modal-btn') as HTMLButtonElement;
     const cancelBtn = modal.querySelector('#cancel-drive-modal-btn') as HTMLButtonElement;
     const statusDiv = modal.querySelector('#drive-import-status') as HTMLDivElement;
@@ -2041,6 +2090,8 @@ export function setupAdminEnhancements() {
       urlInput.disabled = false;
       nameInput.disabled = false;
       langInput.disabled = false;
+      divisionInput.disabled = false;
+      genreInput.disabled = false;
       submitBtn.textContent = 'Try Again';
     };
 
@@ -2049,6 +2100,8 @@ export function setupAdminEnhancements() {
       const folderUrl = urlInput.value.trim();
       const folderName = nameInput.value.trim();
       const language = langInput.value.trim();
+      const divisionName = divisionInput.value.trim();
+      const genre = genreInput.value.trim();
 
       if (!folderUrl) return;
 
@@ -2057,20 +2110,29 @@ export function setupAdminEnhancements() {
       urlInput.disabled = true;
       nameInput.disabled = true;
       langInput.disabled = true;
+      divisionInput.disabled = true;
+      genreInput.disabled = true;
       submitBtn.textContent = 'Importing... ⏳';
 
       statusDiv.style.display = 'block';
       statusDiv.style.backgroundColor = '#eff6ff';
       statusDiv.style.color = '#1d4ed8';
       statusDiv.style.border = '1px solid #bfdbfe';
-      statusDiv.textContent = 'Scanning Google Drive folder and extracting PDFs...';
+      statusDiv.textContent = 'Scanning Google Drive link and extracting PDF(s)...';
 
       try {
         const hasTinaApi = Boolean(activeCms?.api?.tina);
         const res = await fetch('/api/drive/folder', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ folderUrl, folderName, language, parseOnly: hasTinaApi }),
+          body: JSON.stringify({
+            folderUrl,
+            folderName,
+            language,
+            divisionName,
+            genre,
+            parseOnly: hasTinaApi,
+          }),
         });
         const data = await res.json();
 
@@ -2110,6 +2172,18 @@ export function setupAdminEnhancements() {
             { skipIfExists: true }
           );
 
+          if (data.genreSlug && data.genreName) {
+            await saveDocumentViaTina(
+              'genre',
+              `${data.genreSlug}.md`,
+              {
+                title: data.genreName,
+                description: `Biblical resources and lessons tagged under ${data.genreName}.`,
+              },
+              { skipIfExists: true }
+            );
+          }
+
           savedCount = 0;
           let r2MirroredCount = 0;
           for (let i = 0; i < data.lessons.length; i++) {
@@ -2143,6 +2217,7 @@ export function setupAdminEnhancements() {
               title: item.title,
               ...(item.language ? { language: item.language } : {}),
               division: data.divisionRelPath,
+              ...(item.genre ? { genre: item.genre } : {}),
               teacher: item.teacher || 'Jesus Loves Ministry',
               description: item.description,
               publishedDate: item.publishedDate,
@@ -2199,9 +2274,17 @@ export function setupAdminEnhancements() {
     injectSidebarHeader();
     injectSidebarCategories();
     renderCustomDashboard();
-    attachYouTubeDurationSafeguard();
     injectAddPlaylistButton();
     injectImportDriveFolderButton();
+  }
+
+  let checkUiTimer: ReturnType<typeof setTimeout> | null = null;
+  function scheduleCheckUI() {
+    if (checkUiTimer) clearTimeout(checkUiTimer);
+    checkUiTimer = setTimeout(() => {
+      checkUiTimer = null;
+      checkUI();
+    }, 150);
   }
 
   window.addEventListener("keydown", function (e) {
@@ -2221,7 +2304,7 @@ export function setupAdminEnhancements() {
   });
 
   const observer = new MutationObserver(function () {
-    checkUI();
+    scheduleCheckUI();
   });
 
   if (document.readyState === "loading") {
@@ -2233,8 +2316,6 @@ export function setupAdminEnhancements() {
     observer.observe(document.body, { childList: true, subtree: true });
     checkUI();
   }
-
-  setInterval(checkUI, 1000);
 }
 
 let activeCms: any = null;

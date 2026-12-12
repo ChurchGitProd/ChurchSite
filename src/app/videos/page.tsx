@@ -38,6 +38,7 @@ export default async function Videos() {
       slug: node._sys.relativePath.replace(/\.mdx?$/, ''),
       title: node.title,
       series: refTitle(node.series),
+      genre: refTitle((node as any).genre) || null,
       speaker: refTitle(node.speaker),
       scripture: node.scripture,
       duration: node.duration,

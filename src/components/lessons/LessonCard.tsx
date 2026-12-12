@@ -12,6 +12,7 @@ export interface LessonCardData {
   title: string;
   reference: string;
   division: string;
+  genre?: string | null;
   teacher: string;
   description: string;
   pdfFile?: string | null;
@@ -36,6 +37,11 @@ export default function LessonCard({ lesson }: LessonCardProps) {
             {lesson.language && (
               <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary text-primary-foreground shadow-sm">
                 {lesson.language}
+              </span>
+            )}
+            {lesson.genre && (
+              <span className="text-[9px] font-semibold text-primary uppercase px-1.5 py-0.5 bg-primary/10 rounded border border-primary/20">
+                {lesson.genre}
               </span>
             )}
             <span className="text-tertiary uppercase tracking-wider">

@@ -375,14 +375,6 @@ export const TOP_NAV_HOME: NavItem =
   globalSettings.topNavLinks.find((l) => l.id === 'home' || l.href === '/') ||
   DEFAULT_GLOBAL_SETTINGS.topNavLinks[0];
 
-export const TOP_NAV_ABOUT: NavItem =
-  globalSettings.topNavLinks.find((l) => l.id === 'about' || l.href === '/about') ||
-  DEFAULT_GLOBAL_SETTINGS.topNavLinks[1];
-
-export const TOP_NAV_CONTACT: NavItem =
-  globalSettings.topNavLinks.find((l) => l.id === 'contact' || l.href === '/contact') ||
-  DEFAULT_GLOBAL_SETTINGS.topNavLinks[2];
-
 export const OTHER_TOP_NAV_LINKS: NavItem[] = globalSettings.topNavLinks.filter(
   (l) => l.id !== TOP_NAV_HOME.id && l.href !== TOP_NAV_HOME.href
 );

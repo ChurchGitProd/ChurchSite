@@ -34,6 +34,8 @@ export function isR2Configured(): boolean {
   return getR2Config() !== null;
 }
 
+let cachedS3Client: { key: string; client: S3Client } | null = null;
+
 export function getR2Client(config?: R2Config): S3Client {
   const cfg = config ?? getR2Config();
   if (!cfg) {
@@ -42,14 +44,22 @@ export function getR2Client(config?: R2Config): S3Client {
     );
   }
 
-  return new S3Client({
-    region: 'auto',
-    endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: cfg.accessKeyId,
-      secretAccessKey: cfg.secretAccessKey,
-    },
-  });
+  const cacheKey = `${cfg.accountId}:${cfg.accessKeyId}`;
+  if (!cachedS3Client || cachedS3Client.key !== cacheKey) {
+    cachedS3Client = {
+      key: cacheKey,
+      client: new S3Client({
+        region: 'auto',
+        endpoint: `https://${cfg.accountId}.r2.cloudflarestorage.com`,
+        credentials: {
+          accessKeyId: cfg.accessKeyId,
+          secretAccessKey: cfg.secretAccessKey,
+        },
+      }),
+    };
+  }
+
+  return cachedS3Client.client;
 }
 
 export function buildR2ObjectKey(

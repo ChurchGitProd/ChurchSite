@@ -11,6 +11,7 @@ import { JsonLd, SITE_URL, absUrl } from '@/components/common/JsonLd';
 import { sanitizeImageUrl } from '@/lib/media';
 import { refTitle, formatRecordedDate } from '@/lib/featuredVideos';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const revalidate = 60;
 
@@ -74,38 +75,32 @@ export default async function VideoDetailPage({ params }: VideoPageProps) {
   let videoRes;
   let pageRes;
   const relPath = resolveRelativePath(params.slug);
+  const videoSlugPath = (Array.isArray(params.slug) ? params.slug : [params.slug]).join('/');
 
   try {
     [videoRes, pageRes] = await Promise.all([
-      client.queries
-        .video(
-          { relativePath: relPath },
-          { fetchOptions: { cache: 'no-store' } }
-        )
-        .catch(async () => {
-          const targetFilename = Array.isArray(params.slug)
-            ? params.slug[params.slug.length - 1]
-            : params.slug;
-          const nodes = await fetchAllConnectionNodes(
-            (vars) =>
-              client.queries.videoConnection(vars, {
-                fetchOptions: { cache: 'no-store' },
-              }),
-            'videoConnection'
-          );
-          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
-          if (match?._sys?.relativePath) {
-            return client.queries.video(
-              { relativePath: match._sys.relativePath },
-              { fetchOptions: { cache: 'no-store' } }
-            );
-          }
-          throw new Error('Video not found');
-        }),
-      client.queries.videos(
-        { relativePath: 'index.md' },
-        { fetchOptions: { cache: 'no-store' } }
+      cachedTinaQuery(
+        ['video-detail', relPath],
+        () =>
+          client.queries
+            .video({ relativePath: relPath })
+            .catch(async () => {
+              const targetFilename = Array.isArray(params.slug)
+                ? params.slug[params.slug.length - 1]
+                : params.slug;
+              const nodes = await fetchAllConnectionNodes(
+                (vars) => client.queries.videoConnection(vars),
+                'videoConnection'
+              );
+              const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+              if (match?._sys?.relativePath) {
+                return client.queries.video({ relativePath: match._sys.relativePath });
+              }
+              throw new Error('Video not found');
+            }),
+        60
       ),
+      cachedTinaQuery(['videos-index'], () => client.queries.videos({ relativePath: 'index.md' }), 60),
     ]);
   } catch {
     notFound();
@@ -142,7 +137,7 @@ export default async function VideoDetailPage({ params }: VideoPageProps) {
           '@type': 'VideoObject',
           name: video.title,
           description: video.description || undefined,
-          url: `${SITE_URL}/videos/${params.slug}`,
+          url: `${SITE_URL}/videos/${videoSlugPath}`,
           thumbnailUrl: absUrl(video.thumbnail)
             ? [absUrl(video.thumbnail)]
             : undefined,

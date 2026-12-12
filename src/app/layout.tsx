@@ -50,7 +50,7 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico?v=2',
     apple: '/apple-touch-icon.png?v=2',
   },
-  manifest: '/site.webmanifest',
+  manifest: '/manifest.webmanifest',
 };
 
 export const viewport: Viewport = {

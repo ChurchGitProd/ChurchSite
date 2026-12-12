@@ -45,6 +45,7 @@ export default async function Lessons() {
       title: node.title,
       reference: [node.book, node.chapters].filter(Boolean).join(' '),
       division: refTitle(node.division),
+      genre: refTitle((node as any).genre) || null,
       teacher: node.teacher || '',
       description: node.description,
       pdfFile: (node as any).pdfUrl || node.pdfFile || null,
@@ -80,6 +81,7 @@ export default async function Lessons() {
       <AnnouncementBar
         text={data.announcementText}
         subtext={data.announcementSubtext}
+        zoomInfoData={zoomInfoData?.data?.zoomInfo}
       />
 
       {/* Universal Header with active nav */}

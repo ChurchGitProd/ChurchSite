@@ -1,10 +1,11 @@
 import { MetadataRoute } from 'next';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { client } from '../../tina/__generated__/client';
 
 const BASE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ||
-  'https://scripturadigitallibrary.netlify.app';
+  'https://jesuslovesministries.co.in';
 
 const STATIC_ROUTES = [
   '',
@@ -37,27 +38,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       route === '' ? 1.0 : route === '/lessons' || route === '/books' ? 0.9 : 0.8,
   }));
 
-  for (const [connection, base] of COLLECTIONS) {
-    try {
-      const nodes = await fetchAllConnectionNodes(
-        (vars) => (client.queries as any)[connection](vars),
-        connection
-      );
-      for (const node of nodes) {
-        const rel = node?._sys?.relativePath;
-        const slug = rel ? rel.replace(/\.mdx?$/, '') : node?._sys?.filename;
-        if (slug) {
-          routes.push({
-            url: `${BASE_URL}${base}/${slug}`,
-            lastModified: now,
-            changeFrequency: 'monthly',
-            priority: 0.7,
-          });
-        }
+  const collectionResults = await Promise.all(
+    COLLECTIONS.map(async ([connection, base]) => {
+      try {
+        const nodes = await cachedTinaQuery(
+          ['sitemap', connection],
+          () =>
+            fetchAllConnectionNodes(
+              (vars) => (client.queries as any)[connection](vars),
+              connection
+            ),
+          300
+        );
+        return nodes
+          .map((node) => {
+            const rel = node?._sys?.relativePath;
+            const slug = rel ? rel.replace(/\.mdx?$/, '') : node?._sys?.filename;
+            if (!slug) return null;
+            return {
+              url: `${BASE_URL}${base}/${slug}`,
+              lastModified: now,
+              changeFrequency: 'monthly' as const,
+              priority: 0.7,
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => Boolean(item));
+      } catch {
+        return [];
       }
-    } catch {
-      // collection unavailable — skip its routes
-    }
+    })
+  );
+
+  for (const entries of collectionResults) {
+    routes.push(...entries);
   }
 
   return routes;

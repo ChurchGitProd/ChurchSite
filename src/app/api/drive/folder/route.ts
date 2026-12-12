@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import dns from 'dns';
-import { extractGoogleDriveFolderId } from '@/lib/media';
+import { extractGoogleDriveFolderId, extractGoogleDriveFileId } from '@/lib/media';
 import { detectLanguageFromText } from '@/lib/languages';
 import {
   commitToGitHubIfConfigured,
@@ -106,102 +106,166 @@ function extractDrivePdfsFromHtml(html: string): ExtractedDrivePdf[] {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { folderUrl, folderName, language, divisionName, parseOnly } = body;
+    const { folderUrl, folderName, language, divisionName, genre, parseOnly } = body;
 
     if (!folderUrl || typeof folderUrl !== 'string') {
       return NextResponse.json(
-        { success: false, error: 'Please provide a valid Google Drive folder URL.' },
+        { success: false, error: 'Please provide a valid Google Drive folder or PDF file URL.' },
         { status: 400 }
       );
     }
 
     const folderId = extractGoogleDriveFolderId(folderUrl);
-    if (!folderId) {
+    const singleFileId = !folderId ? extractGoogleDriveFileId(folderUrl) : null;
+
+    if (!folderId && !singleFileId) {
       return NextResponse.json(
         {
           success: false,
           error:
-            'Could not extract a valid Google Drive folder ID. Example: https://drive.google.com/drive/folders/...',
+            'Could not extract a valid Google Drive folder or file ID. Examples: https://drive.google.com/drive/folders/... or https://drive.google.com/file/d/.../view',
         },
         { status: 400 }
       );
     }
 
-    // 1. Fetch public Google Drive folder page
-    const driveUrl = `https://drive.google.com/drive/folders/${folderId}`;
-    const driveRes = await fetch(driveUrl, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
-      cache: 'no-store',
-    });
-
-    if (!driveRes.ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Failed to access Google Drive folder (HTTP ${driveRes.status}). Make sure sharing is set to "Anyone with the link".`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const html = await driveRes.text();
-
-    // 2. Resolve Folder Name
+    let extractedPdfs: ExtractedDrivePdf[] = [];
     let resolvedFolderTitle = (folderName || '').trim();
-    if (!resolvedFolderTitle) {
-      const titleMatch = html.match(/<title>([^<]+)<\/title>/);
-      if (titleMatch?.[1]) {
-        resolvedFolderTitle = decodeHtmlEntities(titleMatch[1])
-          .replace(/\s*[–-]\s*Google Drive\s*$/i, '')
-          .trim();
-      }
-    }
-    if (!resolvedFolderTitle) {
-      resolvedFolderTitle = 'PDF Bible Lessons';
-    }
+    const sourceKey = folderId || singleFileId || 'drive';
 
-    // 3. Extract PDFs from HTML or Drive API v3 fallback
-    let extractedPdfs = extractDrivePdfsFromHtml(html);
-
-    if (extractedPdfs.length === 0 && process.env.GOOGLE_DRIVE_API_KEY) {
-      try {
-        const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
-        const q = encodeURIComponent(
-          `'${folderId}' in parents and mimeType='application/pdf' and trashed=false`
-        );
-        const apiUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=100&key=${apiKey}`;
-        const apiRes = await fetch(apiUrl);
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
-          for (const file of apiData.files || []) {
-            if (file.id && file.name) {
-              extractedPdfs.push({
-                id: file.id,
-                filename: file.name,
-                title: cleanPdfTitle(file.name),
-                pdfUrl: `https://drive.google.com/file/d/${file.id}/view`,
-              });
-            }
-          }
-        }
-      } catch (apiErr) {
-        console.error('Google Drive API fallback failed:', apiErr);
-      }
-    }
-
-    if (extractedPdfs.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error:
-            'No public PDF files were found in this Google Drive folder. Ensure the folder contains .pdf files and sharing is set to "Anyone with the link".',
+    if (folderId) {
+      // 1. Fetch public Google Drive folder page
+      const driveUrl = `https://drive.google.com/drive/folders/${folderId}`;
+      const driveRes = await fetch(driveUrl, {
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
         },
-        { status: 400 }
-      );
+        cache: 'no-store',
+      });
+
+      if (!driveRes.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Failed to access Google Drive folder (HTTP ${driveRes.status}). Make sure sharing is set to "Anyone with the link".`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const html = await driveRes.text();
+
+      // 2. Resolve Folder Name
+      if (!resolvedFolderTitle) {
+        const titleMatch = html.match(/<title>([^<]+)<\/title>/);
+        if (titleMatch?.[1]) {
+          resolvedFolderTitle = decodeHtmlEntities(titleMatch[1])
+            .replace(/\s*[–-]\s*Google Drive\s*$/i, '')
+            .trim();
+        }
+      }
+      if (!resolvedFolderTitle) {
+        resolvedFolderTitle = 'PDF Bible Lessons';
+      }
+
+      // 3. Extract PDFs from HTML or Drive API v3 fallback (with pagination)
+      extractedPdfs = extractDrivePdfsFromHtml(html);
+
+      if (extractedPdfs.length === 0 && process.env.GOOGLE_DRIVE_API_KEY) {
+        try {
+          const apiKey = process.env.GOOGLE_DRIVE_API_KEY.trim();
+          const q = encodeURIComponent(
+            `'${folderId}' in parents and mimeType='application/pdf' and trashed=false`
+          );
+          let nextPageToken: string | undefined = undefined;
+          let pagesFetched = 0;
+
+          while (pagesFetched < 10) {
+            const pageParam: string = nextPageToken
+              ? `&pageToken=${encodeURIComponent(nextPageToken)}`
+              : '';
+            const apiUrl = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name)&pageSize=100&key=${encodeURIComponent(apiKey)}${pageParam}`;
+            const apiRes = await fetch(apiUrl);
+            if (!apiRes.ok) break;
+            const apiData: { nextPageToken?: string; files?: Array<{ id?: string; name?: string }> } = await apiRes.json();
+            for (const file of apiData.files || []) {
+              if (file.id && file.name) {
+                extractedPdfs.push({
+                  id: file.id,
+                  filename: file.name,
+                  title: cleanPdfTitle(file.name),
+                  pdfUrl: `https://drive.google.com/file/d/${file.id}/view`,
+                });
+              }
+            }
+            pagesFetched++;
+            nextPageToken = apiData.nextPageToken;
+            if (!nextPageToken) break;
+          }
+        } catch (apiErr) {
+          console.error('Google Drive API fallback failed:', apiErr);
+        }
+      }
+
+      if (extractedPdfs.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'No public PDF files were found in this Google Drive folder. Ensure the folder contains .pdf files and sharing is set to "Anyone with the link".',
+          },
+          { status: 400 }
+        );
+      }
+    } else if (singleFileId) {
+      // Single Google Drive PDF file flow
+      let detectedFileTitle = '';
+      try {
+        const viewUrl = `https://drive.google.com/file/d/${singleFileId}/view`;
+        const fileRes = await fetch(viewUrl, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+          cache: 'no-store',
+        });
+        if (fileRes.ok) {
+          const fileHtml = await fileRes.text();
+          const ogMatch = fileHtml.match(/<meta\s+property="og:title"\s+content="([^"]+)"/i);
+          const titleMatch = fileHtml.match(/<title>([^<]+)<\/title>/i);
+          const rawFileTitle = ogMatch?.[1] || titleMatch?.[1] || '';
+          detectedFileTitle = decodeHtmlEntities(rawFileTitle)
+            .replace(/\s*[–-]\s*Google Drive\s*$/i, '')
+            .replace(/\.pdf$/i, '')
+            .trim();
+        }
+      } catch {
+        // Fallback title handled below
+      }
+
+      const singleTitle =
+        detectedFileTitle ||
+        (folderName || '').trim() ||
+        `Bible Study Lesson (${singleFileId.slice(0, 6)})`;
+
+      extractedPdfs = [
+        {
+          id: singleFileId,
+          filename: `${singleTitle}.pdf`,
+          title: singleTitle,
+          pdfUrl: `https://drive.google.com/file/d/${singleFileId}/view`,
+        },
+      ];
+
+      if (!resolvedFolderTitle) {
+        const langHint = (language || '').trim() || detectLanguageFromText(singleTitle);
+        resolvedFolderTitle =
+          (divisionName || '').trim() ||
+          (langHint ? `${langHint} Bible Lessons` : 'Individual PDF Lessons');
+      }
     }
 
     // Sort naturally so Lesson # 1, Lesson # 2, ..., Lesson # 10 stay in order
@@ -218,11 +282,14 @@ export async function POST(req: NextRequest) {
         '';
     }
 
-    // 5. Prepare Biblical Division / Series metadata
+    // 5. Prepare Biblical Division / Series & optional Genre metadata
     const resolvedDivisionTitle = (divisionName || '').trim() || resolvedFolderTitle;
-    const divisionSlug = slugify(resolvedDivisionTitle) || `lessons-${folderId.slice(0, 8)}`;
+    const divisionSlug = slugify(resolvedDivisionTitle) || `lessons-${sourceKey.slice(0, 8)}`;
     const divisionRelPath = `content/bible-divisions/${divisionSlug}.md`;
-    const lessonFolder = slugify(resolvedFolderTitle) || `drive-${folderId.slice(0, 8)}`;
+    const resolvedGenreName = typeof genre === 'string' ? genre.trim() : '';
+    const genreSlug = resolvedGenreName ? slugify(resolvedGenreName) : '';
+    const genreRelPath = genreSlug ? `content/bible-genres/${genreSlug}.md` : null;
+    const lessonFolder = slugify(resolvedFolderTitle) || `drive-${sourceKey.slice(0, 8)}`;
     const publishedDate = new Date().toISOString();
     const usedSlugs = new Set<string>();
 
@@ -248,6 +315,7 @@ export async function POST(req: NextRequest) {
         title: item.title,
         language: itemLang || null,
         division: divisionRelPath,
+        genre: genreRelPath,
         teacher: 'Jesus Loves Ministry',
         description: `${item.title} — Bible study PDF lesson${itemLang ? ` in ${itemLang}` : ''}.`,
         publishedDate,
@@ -267,6 +335,9 @@ export async function POST(req: NextRequest) {
         divisionSlug,
         divisionTitle: resolvedDivisionTitle,
         divisionRelPath,
+        genreSlug: genreSlug || null,
+        genreName: resolvedGenreName || null,
+        genreRelPath,
         language: resolvedLang || null,
         lessons: preparedLessons,
       });
@@ -304,6 +375,36 @@ description: "Bible lesson PDFs from ${cleanYamlString(resolvedFolderTitle)}."
       `Add lesson division: ${resolvedDivisionTitle}`
     );
 
+    if (genreRelPath && resolvedGenreName) {
+      const genreContent = `---
+title: "${cleanYamlString(resolvedGenreName)}"
+description: "Biblical resources and lessons tagged under ${cleanYamlString(resolvedGenreName)}."
+---
+`;
+      const genreDiskPath = path.join(
+        process.cwd(),
+        'content',
+        'bible-genres',
+        `${genreSlug}.md`
+      );
+      try {
+        const gDir = path.dirname(genreDiskPath);
+        if (!fs.existsSync(gDir)) {
+          fs.mkdirSync(gDir, { recursive: true });
+        }
+        if (!fs.existsSync(genreDiskPath)) {
+          fs.writeFileSync(genreDiskPath, genreContent, 'utf8');
+        }
+      } catch {
+        // Non-blocking
+      }
+      await commitToGitHubIfConfigured(
+        genreRelPath,
+        genreContent,
+        `Add biblical genre: ${resolvedGenreName}`
+      );
+    }
+
     const lessonDir = path.join(process.cwd(), 'content', 'lessons', lessonFolder);
     try {
       if (!fs.existsSync(lessonDir)) {
@@ -319,7 +420,7 @@ description: "Bible lesson PDFs from ${cleanYamlString(resolvedFolderTitle)}."
 
       const lessonMdx = `---
 title: "${cleanYamlString(item.title)}"${item.language ? `\nlanguage: "${cleanYamlString(item.language)}"` : ''}
-division: ${divisionRelPath}
+division: ${divisionRelPath}${item.genre ? `\ngenre: ${item.genre}` : ''}
 teacher: "Jesus Loves Ministry"
 description: "${cleanYamlString(item.description)}"
 publishedDate: ${publishedDate}
@@ -369,6 +470,9 @@ Study notes PDF from **${resolvedFolderTitle}**${item.language ? ` (${item.langu
       divisionSlug,
       divisionTitle: resolvedDivisionTitle,
       divisionRelPath,
+      genreSlug: genreSlug || null,
+      genreName: resolvedGenreName || null,
+      genreRelPath,
       language: resolvedLang || null,
       lessons: preparedLessons,
     });
@@ -388,12 +492,13 @@ export async function GET() {
   return NextResponse.json({
     endpoint: '/api/drive/folder',
     method: 'POST',
-    description: 'Imports PDF files from a public Google Drive folder into TinaCMS lesson documents.',
+    description: 'Imports PDF file(s) from a public Google Drive folder or single PDF link into TinaCMS lesson documents.',
     bodyParams: {
-      folderUrl: 'string (required) - e.g. https://drive.google.com/drive/folders/...',
-      folderName: 'string (optional) - defaults to Google Drive folder title',
+      folderUrl: 'string (required) - Google Drive folder or single PDF file URL',
+      folderName: 'string (optional) - defaults to Google Drive folder/file title',
       language: 'string (optional) - any language (auto-detects if omitted)',
       divisionName: 'string (optional) - biblical division or series name',
+      genre: 'string (optional) - biblical genre (e.g. Gospels, Prophecy, Devotional)',
     },
   });
 }

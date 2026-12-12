@@ -1,30 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { wrapFieldsWithMeta } from 'tinacms';
-
-function getQuickYtId(url: string): string | null {
-  if (!url || typeof url !== 'string') return null;
-  const trimmed = url.trim();
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
-  try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.toLowerCase();
-    if (host.includes('youtu.be')) {
-      const id = parsed.pathname.slice(1).split('/')[0];
-      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
-    }
-    if (host.includes('youtube.com') || host.includes('youtube-nocookie.com')) {
-      const v = parsed.searchParams.get('v');
-      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
-      if (parsed.pathname.startsWith('/embed/') || parsed.pathname.startsWith('/shorts/')) {
-        const id = parsed.pathname.split('/')[2];
-        return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
-      }
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
+import { extractYouTubeId } from '../../src/lib/youtube';
 
 /**
  * Custom TinaCMS field component for YouTube Video URL.
@@ -33,13 +9,13 @@ function getQuickYtId(url: string): string | null {
  * Also previews the live YouTube thumbnail.
  */
 export const YouTubeUrlField = wrapFieldsWithMeta((props: any) => {
-  const { input, field, form } = props;
+  const { input, form } = props;
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [statusType, setStatusType] = useState<'info' | 'success' | 'warning' | 'error'>('info');
   const lastFetchedUrlRef = useRef<string>('');
 
-  const currentVideoId = getQuickYtId(input.value || '');
+  const currentVideoId = extractYouTubeId(input.value || '');
 
   const fetchDuration = async (urlToFetch: string, force = false) => {
     const trimmed = (urlToFetch || '').trim();

@@ -15,6 +15,7 @@ import { refTitle } from '@/lib/featured';
 import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
 import { isValidPdfUrl } from '@/lib/media';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 interface LessonPageProps {
   params: {
@@ -84,41 +85,29 @@ export default async function LessonDetailPage({ params }: LessonPageProps) {
 
   try {
     [lessonRes, pageRes, zoomInfoRes] = await Promise.all([
-      client.queries
-        .lesson(
-          { relativePath: relPath },
-          { fetchOptions: { cache: 'no-store' } }
-        )
-        .catch(async () => {
-          const targetFilename = Array.isArray(params.slug)
-            ? params.slug[params.slug.length - 1]
-            : params.slug;
-          const nodes = await fetchAllConnectionNodes(
-            (vars) =>
-              client.queries.lessonConnection(vars, {
-                fetchOptions: { cache: 'no-store' },
-              }),
-            'lessonConnection'
-          );
-          const match = nodes.find((n) => n?._sys?.filename === targetFilename);
-          if (match?._sys?.relativePath) {
-            return client.queries.lesson(
-              { relativePath: match._sys.relativePath },
-              { fetchOptions: { cache: 'no-store' } }
-            );
-          }
-          throw new Error('Lesson not found');
-        }),
-      client.queries.lessons(
-        { relativePath: 'index.md' },
-        { fetchOptions: { cache: 'no-store' } }
+      cachedTinaQuery(
+        ['lesson-detail', relPath],
+        () =>
+          client.queries
+            .lesson({ relativePath: relPath })
+            .catch(async () => {
+              const targetFilename = Array.isArray(params.slug)
+                ? params.slug[params.slug.length - 1]
+                : params.slug;
+              const nodes = await fetchAllConnectionNodes(
+                (vars) => client.queries.lessonConnection(vars),
+                'lessonConnection'
+              );
+              const match = nodes.find((n) => n?._sys?.filename === targetFilename);
+              if (match?._sys?.relativePath) {
+                return client.queries.lesson({ relativePath: match._sys.relativePath });
+              }
+              throw new Error('Lesson not found');
+            }),
+        60
       ),
-      client.queries
-        .zoomInfo(
-          { relativePath: 'index.md' },
-          { fetchOptions: { cache: 'no-store' } }
-        )
-        .catch(() => null),
+      cachedTinaQuery(['lessons-index'], () => client.queries.lessons({ relativePath: 'index.md' }), 60),
+      cachedTinaQuery(['zoom-info-bar'], () => client.queries.zoomInfo({ relativePath: 'index.md' }), 60).catch(() => null),
     ]);
   } catch {
     notFound();
@@ -161,6 +150,7 @@ export default async function LessonDetailPage({ params }: LessonPageProps) {
       <AnnouncementBar
         text={pageData?.announcementText}
         subtext={pageData?.announcementSubtext}
+        zoomInfoData={zoomInfoRes?.data?.zoomInfo}
       />
 
       {/* Universal Header with active nav */}

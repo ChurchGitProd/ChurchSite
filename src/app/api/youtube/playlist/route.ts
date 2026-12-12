@@ -30,7 +30,7 @@ interface ExtractedVideo {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { playlistUrl, playlistName, language, parseOnly } = body;
+    const { playlistUrl, playlistName, language, genre, parseOnly } = body;
 
     if (!playlistUrl || typeof playlistUrl !== 'string') {
       return NextResponse.json(
@@ -98,14 +98,28 @@ export async function POST(req: NextRequest) {
     if (ytDataMatch && ytDataMatch[1]) {
       try {
         const ytData = JSON.parse(ytDataMatch[1]);
-        const secList =
+        const secContents =
           ytData.contents?.twoColumnBrowseResultsRenderer?.tabs?.[0]?.tabRenderer?.content
-            ?.sectionListRenderer;
-        const items = secList?.contents?.[0]?.itemSectionRenderer?.contents || [];
+            ?.sectionListRenderer?.contents || [];
+
+        const rawItems: any[] = [];
+        for (const section of secContents) {
+          const inner = section?.itemSectionRenderer?.contents || [];
+          for (const entry of inner) {
+            if (Array.isArray(entry?.playlistVideoListRenderer?.contents)) {
+              rawItems.push(...entry.playlistVideoListRenderer.contents);
+            } else {
+              rawItems.push(entry);
+            }
+          }
+          if (Array.isArray(section?.playlistVideoListRenderer?.contents)) {
+            rawItems.push(...section.playlistVideoListRenderer.contents);
+          }
+        }
 
         const seenIds = new Set<string>();
 
-        for (const item of items) {
+        for (const item of rawItems) {
           if (item.lockupViewModel) {
             const lm = item.lockupViewModel;
             const id = lm.contentId;
@@ -148,14 +162,22 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Fallback: If 0 videos extracted, check if YOUTUBE_API_KEY is available
+    // Fallback: If 0 videos extracted, check if YOUTUBE_API_KEY is available (with pagination)
     if (extractedVideos.length === 0 && process.env.YOUTUBE_API_KEY) {
       try {
-        const apiKey = process.env.YOUTUBE_API_KEY;
-        const apiUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${playlistId}&key=${apiKey}`;
-        const apiRes = await fetch(apiUrl);
-        if (apiRes.ok) {
-          const apiData = await apiRes.json();
+        const apiKey = process.env.YOUTUBE_API_KEY.trim();
+        let nextPageToken: string | undefined = undefined;
+        let pagesFetched = 0;
+
+        while (pagesFetched < 10) {
+          const pageParam: string = nextPageToken ? `&pageToken=${encodeURIComponent(nextPageToken)}` : '';
+          const apiUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=50&playlistId=${playlistId}&key=${encodeURIComponent(apiKey)}${pageParam}`;
+          const apiRes = await fetch(apiUrl);
+          if (!apiRes.ok) break;
+          const apiData: {
+            nextPageToken?: string;
+            items?: Array<{ contentDetails?: { videoId?: string }; snippet?: { title?: string } }>;
+          } = await apiRes.json();
           for (const item of apiData.items || []) {
             const id = item.contentDetails?.videoId;
             const title = item.snippet?.title;
@@ -169,6 +191,9 @@ export async function POST(req: NextRequest) {
               });
             }
           }
+          pagesFetched++;
+          nextPageToken = apiData.nextPageToken;
+          if (!nextPageToken) break;
         }
       } catch (apiErr) {
         console.error('YouTube API fallback failed:', apiErr);
@@ -186,10 +211,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Prepare Series & Speaker metadata and normalized video payloads
+    // 4. Prepare Series, Genre & Speaker metadata and normalized video payloads
     const seriesSlug = slugify(resolvedTitle) || `playlist-${playlistId}`;
     const seriesRelPath = `content/video-series/${seriesSlug}.md`;
     const speakerRelPath = 'content/speakers/jesus-loves-ministry.md';
+    const resolvedGenreName = typeof genre === 'string' ? genre.trim() : '';
+    const genreSlug = resolvedGenreName ? slugify(resolvedGenreName) : '';
+    const genreRelPath = genreSlug ? `content/bible-genres/${genreSlug}.md` : null;
     const playlistFolder = seriesSlug;
     const recordedDate = new Date().toISOString();
 
@@ -223,6 +251,7 @@ export async function POST(req: NextRequest) {
         relativePath: `${playlistFolder}/${videoSlug}.mdx`,
         title: v.title,
         series: seriesRelPath,
+        genre: genreRelPath,
         speaker: speakerRelPath,
         scripture: 'Scripture Study',
         duration: v.duration,
@@ -244,6 +273,9 @@ export async function POST(req: NextRequest) {
         folder: playlistFolder,
         seriesSlug,
         seriesRelPath,
+        genreSlug: genreSlug || null,
+        genreRelPath,
+        genreName: resolvedGenreName || null,
         speakerRelPath,
         language: defaultLang || null,
         videos: preparedVideos,
@@ -296,6 +328,31 @@ bio: Proclaiming the Gospel and biblical truth through scripture lessons, teachi
       'Add Jesus Loves Ministry speaker profile'
     );
 
+    if (genreRelPath && resolvedGenreName) {
+      const genreContent = `---
+title: "${cleanYamlString(resolvedGenreName)}"
+description: "Biblical resources and video lectures tagged under ${cleanYamlString(resolvedGenreName)}."
+---
+`;
+      const genreDiskPath = path.join(process.cwd(), 'content', 'bible-genres', `${genreSlug}.md`);
+      try {
+        const genreDir = path.dirname(genreDiskPath);
+        if (!fs.existsSync(genreDir)) {
+          fs.mkdirSync(genreDir, { recursive: true });
+        }
+        if (!fs.existsSync(genreDiskPath)) {
+          fs.writeFileSync(genreDiskPath, genreContent, 'utf8');
+        }
+      } catch {
+        // Non-blocking on read-only serverless disk
+      }
+      await commitToGitHubIfConfigured(
+        genreRelPath,
+        genreContent,
+        `Add biblical genre: ${resolvedGenreName}`
+      );
+    }
+
     const playlistDir = path.join(process.cwd(), 'content', 'videos', playlistFolder);
     try {
       if (!fs.existsSync(playlistDir)) {
@@ -311,7 +368,7 @@ bio: Proclaiming the Gospel and biblical truth through scripture lessons, teachi
 
       const videoMdx = `---
 title: "${cleanYamlString(v.title)}"
-series: ${seriesRelPath}
+series: ${seriesRelPath}${v.genre ? `\ngenre: ${v.genre}` : ''}
 speaker: ${speakerRelPath}
 scripture: Scripture Study
 duration: '${v.duration}'
@@ -363,6 +420,8 @@ Video presentation from the **${cleanYamlString(resolvedTitle)}** playlist.
       folder: playlistFolder,
       seriesSlug,
       seriesRelPath,
+      genreRelPath,
+      genreName: resolvedGenreName || null,
       speakerRelPath,
       language: defaultLang || null,
       videos: preparedVideos,
@@ -388,6 +447,7 @@ export async function GET() {
       playlistUrl: 'string (required) - e.g. https://www.youtube.com/playlist?list=PL...',
       playlistName: 'string (optional) - defaults to YouTube playlist title',
       language: 'string (optional) - Kannada, English, Tamil, Telugu, Hindi, Malayalam',
+      genre: 'string (optional) - e.g. Gospels, Prophecy, Devotional',
     },
   });
 }

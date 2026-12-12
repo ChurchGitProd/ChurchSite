@@ -1,5 +1,6 @@
 import { BookOpen } from 'lucide-react';
 import { client } from '../../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 import { getValidZoomUrl, resolveUpcomingZoomSeminar } from '@/lib/zoom';
 
 interface AnnouncementBarProps {
@@ -24,9 +25,10 @@ export default async function AnnouncementBar({
     try {
       let data = zoomInfoData;
       if (!data) {
-        const zoomInfoRes = await client.queries.zoomInfo(
-          { relativePath: 'index.md' },
-          { fetchOptions: { cache: 'no-store' } }
+        const zoomInfoRes = await cachedTinaQuery(
+          ['announcement-zoom-info'],
+          () => client.queries.zoomInfo({ relativePath: 'index.md' }),
+          60
         );
         data = zoomInfoRes?.data?.zoomInfo;
       }
