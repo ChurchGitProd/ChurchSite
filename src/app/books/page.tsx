@@ -18,7 +18,7 @@ export const metadata = {
   description: 'Browse the Jesus Loves Ministry book collection — monographs and manuals on biblical theology, hermeneutics, and archaeology.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Books() {
   const [booksPageData, rawNodes] = await cachedTinaQuery(

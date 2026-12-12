@@ -16,7 +16,7 @@ export const metadata = {
   description: 'About Jesus Loves Ministry — our mission to preserve, study, and teach biblical texts with scholarly precision.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function About() {
   const aboutData = await cachedTinaQuery(

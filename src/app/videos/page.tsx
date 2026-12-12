@@ -14,7 +14,7 @@ export const metadata = {
   description: 'Video lectures on biblical theology, hermeneutics, and archaeology from the Jesus Loves Ministry video series.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Videos() {
   const [videosPageData, rawNodes] = await cachedTinaQuery(

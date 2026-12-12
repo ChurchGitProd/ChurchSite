@@ -17,7 +17,7 @@ export const metadata = {
   description: 'Curated biblical imagery — manuscripts, archaeology, and scribal artifacts with scholarly commentary.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Images() {
   const [imagesPageData, rawNodes] = await cachedTinaQuery(

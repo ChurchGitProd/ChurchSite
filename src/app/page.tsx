@@ -20,7 +20,7 @@ import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { cachedTinaQuery } from '@/lib/cachedTina';
 import { client } from "../../tina/__generated__/client";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Home() {
   const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] =

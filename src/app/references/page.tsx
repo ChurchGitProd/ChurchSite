@@ -17,7 +17,7 @@ export const metadata = {
   description: 'Scholarly commentary, cross-references, and genre-tagged studies on key passages of Scripture.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function References() {
   const [referencesPageData, rawNodes] = await cachedTinaQuery(

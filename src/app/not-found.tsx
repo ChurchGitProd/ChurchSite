@@ -3,13 +3,14 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
 import { client } from '../../tina/__generated__/client';
+import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
   title: 'Page Not Found',
   description: 'The page you are looking for does not exist.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 const QUICK_LINKS = [
   { href: '/', label: 'Home' },
@@ -21,9 +22,10 @@ const QUICK_LINKS = [
 ];
 
 export default async function NotFound() {
-  const homeData = await client.queries.home(
-    { relativePath: 'index.md' },
-    { fetchOptions: { cache: 'no-store' } }
+  const homeData = await cachedTinaQuery(
+    ['not-found-home'],
+    () => client.queries.home({ relativePath: 'index.md' }),
+    60
   );
   const home = homeData.data.home;
 

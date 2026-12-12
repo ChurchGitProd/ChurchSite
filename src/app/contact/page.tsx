@@ -14,7 +14,7 @@ export const metadata = {
   description: 'Get in touch with the Jesus Loves Ministry office — email, phone, office hours, and location on the map.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Contact() {
   const contactData = await cachedTinaQuery(

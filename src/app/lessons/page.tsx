@@ -19,22 +19,18 @@ export const metadata = {
   description: 'Structured Bible lessons by division — Pentateuch, Historical Books, Gospels, and Epistles.',
 };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Lessons() {
-  const [lessonsPageData, rawNodes, zoomInfoData] = await cachedTinaQuery(
-    ['lessons-page'],
-    () =>
-      Promise.all([
-        client.queries.lessons({ relativePath: 'index.md' }),
-        fetchAllConnectionNodes(
-          (vars) => client.queries.lessonConnection(vars),
-          'lessonConnection'
-        ),
-        client.queries.zoomInfo({ relativePath: 'index.md' }).catch(() => null),
-      ]),
-    60
-  );
+  const [lessonsPageData, rawNodes, zoomInfoData] = await Promise.all([
+    cachedTinaQuery(['lessons-static'], () => client.queries.lessons({ relativePath: 'index.md' }), 60),
+    cachedTinaQuery(
+      ['lessons-list'],
+      () => fetchAllConnectionNodes((vars) => client.queries.lessonConnection(vars), 'lessonConnection'),
+      60
+    ),
+    cachedTinaQuery(['lessons-zoom'], () => client.queries.zoomInfo({ relativePath: 'index.md' }), 60).catch(() => null),
+  ]);
 
   const data = lessonsPageData.data.lessons;
 
