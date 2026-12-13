@@ -2292,6 +2292,436 @@ export function setupAdminEnhancements() {
     });
   }
 
+  const FOLDER_COLLECTIONS: Record<string, { label: string; connection: string }> = {
+    lesson: { label: 'Bible Lessons', connection: 'lessonConnection' },
+    video: { label: 'Video Lectures', connection: 'videoConnection' },
+    bibleImage: { label: 'Sacred Images', connection: 'bibleImageConnection' },
+  };
+
+  function getActiveFolderCollection(): { collection: string; subfolder: string } | null {
+    const hash = window.location.hash || '';
+    const match = hash.match(/^#\/collections\/(lesson|video|bibleImage)(?:\/~(?:\/(.*))?)?$/);
+    if (!match) return null;
+    const collection = match[1];
+    const rawSub = match[2] || '';
+    if (!rawSub || rawSub.includes('/new') || /\.(md|mdx|json)$/i.test(rawSub)) {
+      if (rawSub && (rawSub.includes('/new') || /\.(md|mdx|json)$/i.test(rawSub))) {
+        return null;
+      }
+    }
+    let subfolder = '';
+    try {
+      subfolder = decodeURIComponent(rawSub).replace(/^\/+|\/+$/g, '');
+    } catch {
+      subfolder = rawSub.replace(/^\/+|\/+$/g, '');
+    }
+    return { collection, subfolder };
+  }
+
+  function injectDeleteFolderControls() {
+    const ctx = getActiveFolderCollection();
+    const existingBarBtn = document.getElementById('tina-delete-current-folder-btn');
+
+    if (!ctx) {
+      if (existingBarBtn) existingBarBtn.remove();
+      return;
+    }
+
+    const { collection, subfolder } = ctx;
+
+    // 1. Inside-folder top bar "Delete This Folder" button
+    if (subfolder) {
+      const allButtons = Array.from(document.querySelectorAll('a, button'));
+      const addFileBtn = allButtons.find((el) => {
+        const text = el.textContent?.trim() || '';
+        return text === 'Add File' || text.includes('Add File');
+      });
+      if (addFileBtn && addFileBtn.parentElement) {
+        if (!existingBarBtn) {
+          const delBtn = document.createElement('button');
+          delBtn.id = 'tina-delete-current-folder-btn';
+          delBtn.type = 'button';
+          delBtn.dataset.folderPath = subfolder;
+          delBtn.textContent = 'Delete This Folder';
+          delBtn.title = `Delete folder "${subfolder}" and all files inside it`;
+          delBtn.style.cssText = `
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #dc2626;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid #b91c1c;
+            cursor: pointer;
+            margin-right: 8px;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            transition: background-color 0.15s ease;
+          `;
+          delBtn.addEventListener('mouseenter', () => {
+            delBtn.style.backgroundColor = '#b91c1c';
+          });
+          delBtn.addEventListener('mouseleave', () => {
+            delBtn.style.backgroundColor = '#dc2626';
+          });
+          delBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const active = getActiveFolderCollection();
+            if (active && active.subfolder) {
+              openDeleteFolderModal(active.collection, active.subfolder);
+            }
+          });
+          addFileBtn.parentElement.insertBefore(delBtn, addFileBtn);
+        } else {
+          existingBarBtn.dataset.folderPath = subfolder;
+        }
+      }
+    } else if (existingBarBtn) {
+      existingBarBtn.remove();
+    }
+
+    // 2. Per-row "Delete" button on folder rows in the file table
+    const rows = Array.from(document.querySelectorAll('table tbody tr'));
+    rows.forEach((tr) => {
+      if (tr.querySelector('.scriptura-delete-folder-btn')) return;
+
+      const cells = Array.from(tr.querySelectorAll('td'));
+      if (cells.length === 0) return;
+
+      // Skip parent "back" row if it has no extension or links back to parent
+      const extCell = cells.find((td) => {
+        const txt = (td.textContent || '').trim();
+        return txt.startsWith('/') && !/\.(md|mdx|json)$/i.test(txt);
+      });
+
+      const anchor = tr.querySelector('a[href*="#/collections/"]') as HTMLAnchorElement | null;
+      const href = anchor?.getAttribute('href') || '';
+      const hrefFolderMatch = href.match(
+        new RegExp(`^#/collections/${collection}/~/([^?#]+)$`)
+      );
+      const isFileLink = /\.(md|mdx|json)$/i.test(href);
+
+      let folderPath = '';
+      if (hrefFolderMatch && !isFileLink) {
+        try {
+          folderPath = decodeURIComponent(hrefFolderMatch[1]).replace(/^\/+|\/+$/g, '');
+        } catch {
+          folderPath = hrefFolderMatch[1].replace(/^\/+|\/+$/g, '');
+        }
+      } else if (extCell) {
+        const extText = (extCell.textContent || '').trim().replace(/^\/+|\/+$/g, '');
+        if (extText) {
+          folderPath = subfolder ? `${subfolder}/${extText}` : extText;
+        }
+      }
+
+      if (!folderPath) return;
+
+      const targetCell = cells[cells.length - 1];
+      const rowDelBtn = document.createElement('button');
+      rowDelBtn.type = 'button';
+      rowDelBtn.className = 'scriptura-delete-folder-btn';
+      rowDelBtn.textContent = 'Delete';
+      rowDelBtn.title = `Delete entire folder "${folderPath}"`;
+      rowDelBtn.style.cssText = `
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #dc2626;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      `;
+      rowDelBtn.addEventListener('mouseenter', () => {
+        rowDelBtn.style.backgroundColor = '#dc2626';
+        rowDelBtn.style.color = '#ffffff';
+      });
+      rowDelBtn.addEventListener('mouseleave', () => {
+        rowDelBtn.style.backgroundColor = '#fef2f2';
+        rowDelBtn.style.color = '#dc2626';
+      });
+      rowDelBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDeleteFolderModal(collection, folderPath);
+      });
+
+      targetCell.style.textAlign = 'right';
+      targetCell.appendChild(rowDelBtn);
+    });
+  }
+
+  async function openDeleteFolderModal(collection: string, folderPath: string) {
+    if (document.getElementById('tina-delete-folder-modal')) return;
+
+    const meta = FOLDER_COLLECTIONS[collection] || {
+      label: collection,
+      connection: `${collection}Connection`,
+    };
+    const cleanPrefix = folderPath.replace(/^\/+|\/+$/g, '');
+
+    const modal = document.createElement('div');
+    modal.id = 'tina-delete-folder-modal';
+    modal.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: inherit;
+      box-sizing: border-box;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background: #ffffff;
+        border-radius: 12px;
+        max-width: 500px;
+        width: 100%;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        border: 1px solid #cbd5e1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      ">
+        <div style="
+          background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+          padding: 18px 24px;
+          color: #ffffff;
+          position: relative;
+          border-bottom: 2px solid #fca5a5;
+        ">
+          <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: #ffffff;">
+            Delete Entire Folder
+          </h3>
+          <p style="margin: 0; font-size: 12px; color: #fee2e2; line-height: 1.4;">
+            Collection: ${meta.label} &bull; Folder: <strong>${cleanPrefix}</strong>
+          </p>
+          <button id="close-delete-folder-btn" type="button" style="
+            position: absolute;
+            top: 16px;
+            right: 18px;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: #ffffff;
+            font-size: 16px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+          ">✕</button>
+        </div>
+
+        <div style="padding: 22px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;">
+          <div id="delete-folder-summary" style="font-size: 13px; color: #334155; line-height: 1.5; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+            Scanning <strong>${meta.label}</strong> for files inside <code>${cleanPrefix}/</code>...
+          </div>
+
+          <label id="delete-folder-confirm-wrap" style="display: none; align-items: flex-start; gap: 8px; font-size: 13px; color: #1e293b; cursor: pointer;">
+            <input type="checkbox" id="delete-folder-confirm-cb" style="margin-top: 3px; cursor: pointer;" />
+            <span id="delete-folder-confirm-label">I understand this will permanently delete all files inside this folder.</span>
+          </label>
+
+          <div id="delete-folder-status" style="display: none; padding: 11px 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;"></div>
+
+          <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+            <button type="button" id="cancel-delete-folder-btn" style="
+              padding: 8px 16px;
+              font-size: 13px;
+              font-weight: 500;
+              color: #475569;
+              background: #f1f5f9;
+              border: 1px solid #cbd5e1;
+              border-radius: 6px;
+              cursor: pointer;
+            ">Cancel</button>
+            <button type="button" id="submit-delete-folder-btn" disabled style="
+              padding: 8px 18px;
+              font-size: 13px;
+              font-weight: 600;
+              color: #ffffff;
+              background: #dc2626;
+              border: 1px solid #b91c1c;
+              border-radius: 6px;
+              cursor: not-allowed;
+              opacity: 0.5;
+            ">Delete Folder</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.remove();
+    const closeBtn = modal.querySelector('#close-delete-folder-btn') as HTMLButtonElement;
+    const cancelBtn = modal.querySelector('#cancel-delete-folder-btn') as HTMLButtonElement;
+    const submitBtn = modal.querySelector('#submit-delete-folder-btn') as HTMLButtonElement;
+    const summaryEl = modal.querySelector('#delete-folder-summary') as HTMLDivElement;
+    const confirmWrap = modal.querySelector('#delete-folder-confirm-wrap') as HTMLLabelElement;
+    const confirmCb = modal.querySelector('#delete-folder-confirm-cb') as HTMLInputElement;
+    const confirmLabel = modal.querySelector('#delete-folder-confirm-label') as HTMLSpanElement;
+    const statusDiv = modal.querySelector('#delete-folder-status') as HTMLDivElement;
+
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal && !submitBtn.disabled) closeModal();
+    });
+
+    confirmCb.addEventListener('change', () => {
+      submitBtn.disabled = !confirmCb.checked;
+      submitBtn.style.opacity = confirmCb.checked ? '1' : '0.5';
+      submitBtn.style.cursor = confirmCb.checked ? 'pointer' : 'not-allowed';
+    });
+
+    let matchingPaths: string[] = [];
+
+    try {
+      const tinaApi = await assertTinaAuthenticated();
+      const LIST_GQL = `
+        query($first: Float, $after: String) {
+          ${meta.connection}(first: $first, after: $after) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            edges {
+              node {
+                _sys {
+                  relativePath
+                }
+              }
+            }
+          }
+        }
+      `;
+
+      const seen = new Set<string>();
+      let after: string | undefined = undefined;
+      let hasNextPage = true;
+      let safety = 0;
+
+      while (hasNextPage && safety < 50) {
+        const res: any = await tinaApi.request(LIST_GQL, {
+          variables: { first: 100, ...(after ? { after } : {}) },
+        });
+        const conn = res?.[meta.connection];
+        const edges = conn?.edges || [];
+        for (const edge of edges) {
+          const rel = String(edge?.node?._sys?.relativePath || '').replace(/^\/+/, '');
+          if (rel.startsWith(`${cleanPrefix}/`) && !seen.has(rel)) {
+            seen.add(rel);
+            matchingPaths.push(rel);
+          }
+        }
+        hasNextPage = Boolean(conn?.pageInfo?.hasNextPage);
+        after = conn?.pageInfo?.endCursor || undefined;
+        safety++;
+      }
+
+      if (matchingPaths.length === 0) {
+        summaryEl.innerHTML = `No documents found inside <code>${cleanPrefix}/</code>. If this folder was already deleted or only contains empty placeholders, it may clear on refresh.`;
+        cancelBtn.textContent = 'Close';
+        return;
+      }
+
+      summaryEl.innerHTML = `Found <strong>${matchingPaths.length}</strong> file${matchingPaths.length === 1 ? '' : 's'} inside <code>${cleanPrefix}/</code>.`;
+      confirmLabel.textContent = `I understand this will permanently delete all ${matchingPaths.length} file${matchingPaths.length === 1 ? '' : 's'} inside "${cleanPrefix}".`;
+      confirmWrap.style.display = 'flex';
+      submitBtn.textContent = `Delete ${matchingPaths.length} File${matchingPaths.length === 1 ? '' : 's'}`;
+    } catch (err: any) {
+      summaryEl.style.backgroundColor = '#fef2f2';
+      summaryEl.style.borderColor = '#fecaca';
+      summaryEl.style.color = '#b91c1c';
+      summaryEl.textContent = `Error scanning folder: ${err?.message || 'Unable to query TinaCMS.'}`;
+      cancelBtn.textContent = 'Close';
+      return;
+    }
+
+    submitBtn.addEventListener('click', async () => {
+      if (!confirmCb.checked || matchingPaths.length === 0) return;
+
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.6';
+      submitBtn.style.cursor = 'wait';
+      cancelBtn.disabled = true;
+      confirmCb.disabled = true;
+
+      statusDiv.style.display = 'block';
+      statusDiv.style.backgroundColor = '#eff6ff';
+      statusDiv.style.color = '#1d4ed8';
+      statusDiv.style.border = '1px solid #bfdbfe';
+
+      const DELETE_DOCUMENT_GQL = `
+        mutation($collection: String!, $relativePath: String!) {
+          deleteDocument(collection: $collection, relativePath: $relativePath) {
+            __typename
+          }
+        }
+      `;
+
+      try {
+        const tinaApi = await assertTinaAuthenticated();
+        let deletedCount = 0;
+
+        for (let i = 0; i < matchingPaths.length; i++) {
+          const relPath = matchingPaths[i];
+          statusDiv.textContent = `Deleting ${i + 1} of ${matchingPaths.length}: ${relPath}`;
+          await tinaApi.request(DELETE_DOCUMENT_GQL, {
+            variables: {
+              collection,
+              relativePath: relPath,
+            },
+          });
+          deletedCount++;
+        }
+
+        statusDiv.style.backgroundColor = '#f0fdf4';
+        statusDiv.style.color = '#15803d';
+        statusDiv.style.border = '1px solid #bbf7d0';
+        statusDiv.textContent = `Deleted ${deletedCount} file${deletedCount === 1 ? '' : 's'} from "${cleanPrefix}". Refreshing...`;
+
+        const parentParts = cleanPrefix.split('/');
+        parentParts.pop();
+        const parentHash =
+          parentParts.length > 0
+            ? `#/collections/${collection}/~/${parentParts.join('/')}`
+            : `#/collections/${collection}/~`;
+
+        setTimeout(() => {
+          closeModal();
+          window.location.hash = parentHash;
+          window.location.reload();
+        }, 1000);
+      } catch (err: any) {
+        statusDiv.style.backgroundColor = '#fef2f2';
+        statusDiv.style.color = '#b91c1c';
+        statusDiv.style.border = '1px solid #fecaca';
+        statusDiv.textContent = `Error: ${err?.message || 'Failed while deleting folder files.'}`;
+        cancelBtn.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+      }
+    });
+  }
+
   function checkUI() {
     injectMobileBarAndOverlay();
     injectSidebarHeader();
@@ -2299,6 +2729,7 @@ export function setupAdminEnhancements() {
     renderCustomDashboard();
     injectAddPlaylistButton();
     injectImportDriveFolderButton();
+    injectDeleteFolderControls();
   }
 
   let checkUiTimer: ReturnType<typeof setTimeout> | null = null;
