@@ -8,11 +8,11 @@ hero:
 emailCard:
   title: Email Us
   description: For general inquiries and support
-  email: contact@scriptura.org
+  email: jesuslovesministry2@gmail.com
 phoneCard:
   title: Call Us
   description: 'Mon-Fri, 9:00 AM - 5:00 PM EST'
-  phone: +91 9876543210
+  phone: +91 8867768876
 locationCard:
   title: Visit Us
   description: Our main office location

@@ -58,8 +58,13 @@ export default function DownloadButton({
     downloadHref = sanitizedTarget.startsWith('/') ? sanitizedTarget : `/${sanitizedTarget}`;
   } else {
     const queryParams = new URLSearchParams();
-    if (url) queryParams.set('url', url);
-    if (file) queryParams.set('file', file);
+    if (/^https?:\/\//i.test(sanitizedTarget)) {
+      queryParams.set('url', sanitizedTarget);
+    } else if (file) {
+      queryParams.set('file', sanitizedTarget);
+    } else if (url) {
+      queryParams.set('url', sanitizedTarget);
+    }
     if (filename) queryParams.set('filename', filename);
     downloadHref = `/api/download?${queryParams.toString()}`;
   }

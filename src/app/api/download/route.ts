@@ -55,8 +55,10 @@ function sanitizeFilename(name: string): string {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const rawUrl = searchParams.get('url');
-  const localFile = searchParams.get('file');
+  const rawUrlParam = searchParams.get('url');
+  const rawFileParam = searchParams.get('file');
+  const rawUrl = rawUrlParam || (rawFileParam && /^https?:\/\//i.test(rawFileParam) ? rawFileParam : null);
+  const localFile = rawUrl ? null : rawFileParam;
   const customFilename = searchParams.get('filename');
   const isInline = searchParams.get('inline') === 'true' || searchParams.get('preview') === 'true';
   const dispositionType = isInline ? 'inline' : 'attachment';
