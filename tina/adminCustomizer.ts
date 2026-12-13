@@ -2292,11 +2292,92 @@ export function setupAdminEnhancements() {
     });
   }
 
-  const FOLDER_COLLECTIONS: Record<string, { label: string; connection: string }> = {
-    lesson: { label: 'Bible Lessons', connection: 'lessonConnection' },
-    video: { label: 'Video Lectures', connection: 'videoConnection' },
-    bibleImage: { label: 'Sacred Images', connection: 'bibleImageConnection' },
+  const FOLDER_COLLECTIONS: Record<
+    string,
+    { label: string; connection: string; linkedCollection: string; linkedLabel: string }
+  > = {
+    lesson: {
+      label: 'Bible Lessons',
+      connection: 'lessonConnection',
+      linkedCollection: 'division',
+      linkedLabel: 'Biblical Division',
+    },
+    video: {
+      label: 'Video Lectures',
+      connection: 'videoConnection',
+      linkedCollection: 'series',
+      linkedLabel: 'Playlist',
+    },
+    bibleImage: {
+      label: 'Sacred Images',
+      connection: 'bibleImageConnection',
+      linkedCollection: 'imageCategory',
+      linkedLabel: 'Image Category',
+    },
   };
+
+  function slugifyFolderSegment(input: string): string {
+    return input
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 80);
+  }
+
+  async function listFolderRelativePaths(
+    tinaApi: any,
+    connection: string,
+    folderPrefix: string
+  ): Promise<{ matchingPaths: string[]; allPaths: Set<string> }> {
+    const LIST_GQL = `
+      query($first: Float, $after: String) {
+        ${connection}(first: $first, after: $after) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          edges {
+            node {
+              _sys {
+                relativePath
+              }
+            }
+          }
+        }
+      }
+    `;
+
+    const cleanPrefix = folderPrefix.replace(/^\/+|\/+$/g, '');
+    const allPaths = new Set<string>();
+    const matchingPaths: string[] = [];
+    let after: string | undefined = undefined;
+    let hasNextPage = true;
+    let safety = 0;
+
+    while (hasNextPage && safety < 50) {
+      const res: any = await tinaApi.request(LIST_GQL, {
+        variables: { first: 100, ...(after ? { after } : {}) },
+      });
+      const conn = res?.[connection];
+      const edges = conn?.edges || [];
+      for (const edge of edges) {
+        const rel = String(edge?.node?._sys?.relativePath || '').replace(/^\/+/, '');
+        if (!rel) continue;
+        if (!allPaths.has(rel)) {
+          allPaths.add(rel);
+          if (rel.startsWith(`${cleanPrefix}/`)) {
+            matchingPaths.push(rel);
+          }
+        }
+      }
+      hasNextPage = Boolean(conn?.pageInfo?.hasNextPage);
+      after = conn?.pageInfo?.endCursor || undefined;
+      safety++;
+    }
+
+    return { matchingPaths, allPaths };
+  }
 
   function getActiveFolderCollection(): { collection: string; subfolder: string } | null {
     const hash = window.location.hash || '';
@@ -2318,18 +2399,20 @@ export function setupAdminEnhancements() {
     return { collection, subfolder };
   }
 
-  function injectDeleteFolderControls() {
+  function injectFolderActionControls() {
     const ctx = getActiveFolderCollection();
-    const existingBarBtn = document.getElementById('tina-delete-current-folder-btn');
+    const existingDelBarBtn = document.getElementById('tina-delete-current-folder-btn');
+    const existingRenameBarBtn = document.getElementById('tina-rename-current-folder-btn');
 
     if (!ctx) {
-      if (existingBarBtn) existingBarBtn.remove();
+      if (existingDelBarBtn) existingDelBarBtn.remove();
+      if (existingRenameBarBtn) existingRenameBarBtn.remove();
       return;
     }
 
     const { collection, subfolder } = ctx;
 
-    // 1. Inside-folder top bar "Delete This Folder" button
+    // 1. Inside-folder top bar "Rename Folder" & "Delete This Folder" buttons
     if (subfolder) {
       const allButtons = Array.from(document.querySelectorAll('a, button'));
       const addFileBtn = allButtons.find((el) => {
@@ -2337,7 +2420,49 @@ export function setupAdminEnhancements() {
         return text === 'Add File' || text.includes('Add File');
       });
       if (addFileBtn && addFileBtn.parentElement) {
-        if (!existingBarBtn) {
+        if (!existingRenameBarBtn) {
+          const renameBtn = document.createElement('button');
+          renameBtn.id = 'tina-rename-current-folder-btn';
+          renameBtn.type = 'button';
+          renameBtn.dataset.folderPath = subfolder;
+          renameBtn.textContent = 'Rename Folder';
+          renameBtn.title = `Rename folder "${subfolder}"`;
+          renameBtn.style.cssText = `
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ffffff;
+            color: #163b6c;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid #94a3b8;
+            cursor: pointer;
+            margin-right: 8px;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            transition: background-color 0.15s ease;
+          `;
+          renameBtn.addEventListener('mouseenter', () => {
+            renameBtn.style.backgroundColor = '#f1f5f9';
+          });
+          renameBtn.addEventListener('mouseleave', () => {
+            renameBtn.style.backgroundColor = '#ffffff';
+          });
+          renameBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const active = getActiveFolderCollection();
+            if (active && active.subfolder) {
+              openRenameFolderModal(active.collection, active.subfolder);
+            }
+          });
+          addFileBtn.parentElement.insertBefore(renameBtn, addFileBtn);
+        } else {
+          existingRenameBarBtn.dataset.folderPath = subfolder;
+        }
+
+        if (!existingDelBarBtn) {
           const delBtn = document.createElement('button');
           delBtn.id = 'tina-delete-current-folder-btn';
           delBtn.type = 'button';
@@ -2376,22 +2501,22 @@ export function setupAdminEnhancements() {
           });
           addFileBtn.parentElement.insertBefore(delBtn, addFileBtn);
         } else {
-          existingBarBtn.dataset.folderPath = subfolder;
+          existingDelBarBtn.dataset.folderPath = subfolder;
         }
       }
-    } else if (existingBarBtn) {
-      existingBarBtn.remove();
+    } else {
+      if (existingDelBarBtn) existingDelBarBtn.remove();
+      if (existingRenameBarBtn) existingRenameBarBtn.remove();
     }
 
-    // 2. Per-row "Delete" button on folder rows in the file table
+    // 2. Per-row "Rename" & "Delete" buttons on folder rows in the file table
     const rows = Array.from(document.querySelectorAll('table tbody tr'));
     rows.forEach((tr) => {
-      if (tr.querySelector('.scriptura-delete-folder-btn')) return;
+      if (tr.querySelector('.scriptura-folder-actions')) return;
 
       const cells = Array.from(tr.querySelectorAll('td'));
       if (cells.length === 0) return;
 
-      // Skip parent "back" row if it has no extension or links back to parent
       const extCell = cells.find((td) => {
         const txt = (td.textContent || '').trim();
         return txt.startsWith('/') && !/\.(md|mdx|json)$/i.test(txt);
@@ -2421,6 +2546,41 @@ export function setupAdminEnhancements() {
       if (!folderPath) return;
 
       const targetCell = cells[cells.length - 1];
+      const actionWrap = document.createElement('span');
+      actionWrap.className = 'scriptura-folder-actions';
+      actionWrap.style.cssText = 'display: inline-flex; align-items: center; gap: 6px;';
+
+      const rowRenameBtn = document.createElement('button');
+      rowRenameBtn.type = 'button';
+      rowRenameBtn.textContent = 'Rename';
+      rowRenameBtn.title = `Rename folder "${folderPath}"`;
+      rowRenameBtn.style.cssText = `
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #163b6c;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      `;
+      rowRenameBtn.addEventListener('mouseenter', () => {
+        rowRenameBtn.style.backgroundColor = '#163b6c';
+        rowRenameBtn.style.color = '#ffffff';
+      });
+      rowRenameBtn.addEventListener('mouseleave', () => {
+        rowRenameBtn.style.backgroundColor = '#f8fafc';
+        rowRenameBtn.style.color = '#163b6c';
+      });
+      rowRenameBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openRenameFolderModal(collection, folderPath);
+      });
+
       const rowDelBtn = document.createElement('button');
       rowDelBtn.type = 'button';
       rowDelBtn.className = 'scriptura-delete-folder-btn';
@@ -2454,8 +2614,459 @@ export function setupAdminEnhancements() {
         openDeleteFolderModal(collection, folderPath);
       });
 
+      actionWrap.appendChild(rowRenameBtn);
+      actionWrap.appendChild(rowDelBtn);
       targetCell.style.textAlign = 'right';
-      targetCell.appendChild(rowDelBtn);
+      targetCell.appendChild(actionWrap);
+    });
+  }
+
+  async function openRenameFolderModal(collection: string, folderPath: string) {
+    if (document.getElementById('tina-rename-folder-modal')) return;
+
+    const meta = FOLDER_COLLECTIONS[collection] || {
+      label: collection,
+      connection: `${collection}Connection`,
+      linkedCollection: 'division',
+      linkedLabel: 'Linked Category',
+    };
+    const cleanPrefix = folderPath.replace(/^\/+|\/+$/g, '');
+    const pathParts = cleanPrefix.split('/');
+    const oldLeaf = pathParts[pathParts.length - 1];
+    const parentPrefix = pathParts.slice(0, -1).join('/');
+
+    const modal = document.createElement('div');
+    modal.id = 'tina-rename-folder-modal';
+    modal.style.cssText = `
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: inherit;
+      box-sizing: border-box;
+    `;
+
+    modal.innerHTML = `
+      <div style="
+        background: #ffffff;
+        border-radius: 12px;
+        max-width: 520px;
+        width: 100%;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        border: 1px solid #cbd5e1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      ">
+        <div style="
+          background: linear-gradient(135deg, #0e2646 0%, #163b6c 100%);
+          padding: 18px 24px;
+          color: #ffffff;
+          position: relative;
+          border-bottom: 2px solid #c8a46a;
+        ">
+          <h3 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 700; color: #ffffff;">
+            Rename Folder
+          </h3>
+          <p style="margin: 0; font-size: 12px; color: #dfbe87; line-height: 1.4;">
+            Collection: ${meta.label} &bull; Current: <strong>${cleanPrefix}</strong>
+          </p>
+          <button id="close-rename-folder-btn" type="button" style="
+            position: absolute;
+            top: 16px;
+            right: 18px;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            color: #ffffff;
+            font-size: 16px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+          ">✕</button>
+        </div>
+
+        <form id="rename-folder-form" style="padding: 22px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; margin: 0;">
+          <div id="rename-folder-summary" style="font-size: 13px; color: #334155; line-height: 1.5; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+            Scanning <strong>${meta.label}</strong> for files inside <code>${cleanPrefix}/</code>...
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 6px;">
+              New Folder Name <span style="color: #e11d48;">*</span>
+            </label>
+            <input
+              type="text"
+              id="rename-folder-name-input"
+              required
+              value="${oldLeaf}"
+              placeholder="e.g. Kannada Foundation Class"
+              style="
+                width: 100%;
+                padding: 10px 12px;
+                font-size: 13px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                box-sizing: border-box;
+                outline: none;
+              "
+            />
+            <span id="rename-folder-slug-preview" style="display: block; font-size: 11px; color: #64748b; margin-top: 4px;">
+              New path: <code>${cleanPrefix}/</code>
+            </span>
+          </div>
+
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #1e293b; font-weight: 600; cursor: pointer;">
+              <input type="checkbox" id="rename-linked-title-cb" checked style="margin-top: 2px; cursor: pointer;" />
+              <span>Also update matching ${meta.linkedLabel} display title on website</span>
+            </label>
+            <input
+              type="text"
+              id="rename-linked-title-input"
+              placeholder="Display title on website (e.g. Kannada Foundation Class)"
+              style="
+                width: 100%;
+                padding: 8px 10px;
+                font-size: 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                box-sizing: border-box;
+                outline: none;
+                background: #ffffff;
+              "
+            />
+          </div>
+
+          <div id="rename-folder-status" style="display: none; padding: 11px 12px; border-radius: 6px; font-size: 13px; line-height: 1.4;"></div>
+
+          <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 4px;">
+            <button type="button" id="cancel-rename-folder-btn" style="
+              padding: 8px 16px;
+              font-size: 13px;
+              font-weight: 500;
+              color: #475569;
+              background: #f1f5f9;
+              border: 1px solid #cbd5e1;
+              border-radius: 6px;
+              cursor: pointer;
+            ">Cancel</button>
+            <button type="submit" id="submit-rename-folder-btn" disabled style="
+              padding: 8px 18px;
+              font-size: 13px;
+              font-weight: 600;
+              color: #ffffff;
+              background: #163b6c;
+              border: 1px solid #0e2646;
+              border-radius: 6px;
+              cursor: not-allowed;
+              opacity: 0.5;
+            ">Rename Folder</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.remove();
+    const form = modal.querySelector('#rename-folder-form') as HTMLFormElement;
+    const closeBtn = modal.querySelector('#close-rename-folder-btn') as HTMLButtonElement;
+    const cancelBtn = modal.querySelector('#cancel-rename-folder-btn') as HTMLButtonElement;
+    const submitBtn = modal.querySelector('#submit-rename-folder-btn') as HTMLButtonElement;
+    const nameInput = modal.querySelector('#rename-folder-name-input') as HTMLInputElement;
+    const slugPreview = modal.querySelector('#rename-folder-slug-preview') as HTMLSpanElement;
+    const linkedCb = modal.querySelector('#rename-linked-title-cb') as HTMLInputElement;
+    const linkedInput = modal.querySelector('#rename-linked-title-input') as HTMLInputElement;
+    const summaryEl = modal.querySelector('#rename-folder-summary') as HTMLDivElement;
+    const statusDiv = modal.querySelector('#rename-folder-status') as HTMLDivElement;
+
+    closeBtn?.addEventListener('click', closeModal);
+    cancelBtn?.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal && !submitBtn.disabled) closeModal();
+    });
+
+    linkedCb.addEventListener('change', () => {
+      linkedInput.disabled = !linkedCb.checked;
+      linkedInput.style.opacity = linkedCb.checked ? '1' : '0.6';
+    });
+
+    let matchingPaths: string[] = [];
+    let allPaths = new Set<string>();
+    let linkedTitleTouched = false;
+
+    linkedInput.addEventListener('input', () => {
+      linkedTitleTouched = true;
+    });
+
+    const updatePreview = () => {
+      const leafSlug = slugifyFolderSegment(nameInput.value);
+      const nextPath = parentPrefix ? `${parentPrefix}/${leafSlug}` : leafSlug;
+      slugPreview.innerHTML = leafSlug
+        ? `New path: <code>${nextPath}/</code>`
+        : `<span style="color:#dc2626;">Enter a valid folder name (letters/numbers).</span>`;
+      if (!linkedTitleTouched) {
+        linkedInput.value = nameInput.value.trim();
+      }
+      const isDifferent = Boolean(leafSlug && nextPath !== cleanPrefix);
+      const ready = isDifferent && matchingPaths.length > 0;
+      submitBtn.disabled = !ready;
+      submitBtn.style.opacity = ready ? '1' : '0.5';
+      submitBtn.style.cursor = ready ? 'pointer' : 'not-allowed';
+    };
+
+    nameInput.addEventListener('input', updatePreview);
+
+    try {
+      const tinaApi = await assertTinaAuthenticated();
+      const scan = await listFolderRelativePaths(tinaApi, meta.connection, cleanPrefix);
+      matchingPaths = scan.matchingPaths;
+      allPaths = scan.allPaths;
+
+      if (matchingPaths.length === 0) {
+        summaryEl.innerHTML = `No documents found inside <code>${cleanPrefix}/</code> to rename.`;
+        cancelBtn.textContent = 'Close';
+        return;
+      }
+
+      summaryEl.innerHTML = `Ready to rename <code>${cleanPrefix}/</code> (<strong>${matchingPaths.length}</strong> file${matchingPaths.length === 1 ? '' : 's'}).`;
+      updatePreview();
+    } catch (err: any) {
+      summaryEl.style.backgroundColor = '#fef2f2';
+      summaryEl.style.borderColor = '#fecaca';
+      summaryEl.style.color = '#b91c1c';
+      summaryEl.textContent = `Error scanning folder: ${err?.message || 'Unable to query TinaCMS.'}`;
+      cancelBtn.textContent = 'Close';
+      return;
+    }
+
+    const GET_DOC_GQL_BY_COLLECTION: Record<string, string> = {
+      lesson: `
+        query($relativePath: String!) {
+          lesson(relativePath: $relativePath) {
+            title
+            language
+            book
+            chapters
+            division { ... on Document { _sys { relativePath } } }
+            genre { ... on Document { _sys { relativePath } } }
+            difficulty
+            readTime
+            teacher
+            description
+            publishedDate
+            pdfFile
+            pdfUrl
+            image
+            featured
+            featuredPosition
+            content
+          }
+        }
+      `,
+      video: `
+        query($relativePath: String!) {
+          video(relativePath: $relativePath) {
+            title
+            series { ... on Document { _sys { relativePath } } }
+            genre { ... on Document { _sys { relativePath } } }
+            language
+            speaker { ... on Document { _sys { relativePath } } }
+            scripture
+            duration
+            recordedDate
+            description
+            thumbnail
+            videoUrl
+            featured
+            featuredPosition
+            body
+          }
+        }
+      `,
+      bibleImage: `
+        query($relativePath: String!) {
+          bibleImage(relativePath: $relativePath) {
+            title
+            language
+            category { ... on Document { _sys { relativePath } } }
+            scripture
+            description
+            image
+            date
+            citation
+            dateAdded
+            featured
+            body
+          }
+        }
+      `,
+    };
+
+    const DELETE_DOC_GQL = `
+      mutation($collection: String!, $relativePath: String!) {
+        deleteDocument(collection: $collection, relativePath: $relativePath) {
+          __typename
+        }
+      }
+    `;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const leafSlug = slugifyFolderSegment(nameInput.value);
+      const targetFolderPath = parentPrefix ? `${parentPrefix}/${leafSlug}` : leafSlug;
+      if (!leafSlug || targetFolderPath === cleanPrefix || matchingPaths.length === 0) return;
+
+      // Collision guard
+      const collisions = matchingPaths.filter((rel) => {
+        const newRel = `${targetFolderPath}/${rel.slice(cleanPrefix.length + 1)}`;
+        return allPaths.has(newRel);
+      });
+      if (collisions.length > 0) {
+        statusDiv.style.display = 'block';
+        statusDiv.style.backgroundColor = '#fef2f2';
+        statusDiv.style.color = '#b91c1c';
+        statusDiv.style.border = '1px solid #fecaca';
+        statusDiv.textContent = `Cannot rename: destination "${targetFolderPath}/" already contains conflicting file(s), e.g. ${collisions[0]}.`;
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.6';
+      submitBtn.style.cursor = 'wait';
+      cancelBtn.disabled = true;
+      nameInput.disabled = true;
+      linkedCb.disabled = true;
+      linkedInput.disabled = true;
+
+      statusDiv.style.display = 'block';
+      statusDiv.style.backgroundColor = '#eff6ff';
+      statusDiv.style.color = '#1d4ed8';
+      statusDiv.style.border = '1px solid #bfdbfe';
+
+      try {
+        const tinaApi = await assertTinaAuthenticated();
+        const docQuery = GET_DOC_GQL_BY_COLLECTION[collection];
+        const discoveredLinkedPaths = new Set<string>();
+        let movedCount = 0;
+
+        for (let i = 0; i < matchingPaths.length; i++) {
+          const oldRel = matchingPaths[i];
+          const newRel = `${targetFolderPath}/${oldRel.slice(cleanPrefix.length + 1)}`;
+          statusDiv.textContent = `Moving ${i + 1} of ${matchingPaths.length}: ${oldRel} → ${newRel}`;
+
+          const docRes: any = await tinaApi.request(docQuery, {
+            variables: { relativePath: oldRel },
+          });
+          const rawDoc = docRes?.[collection];
+          if (!rawDoc) {
+            throw new Error(`Could not read document "${oldRel}" from TinaCMS.`);
+          }
+
+          const cleanValues: Record<string, any> = {};
+          for (const [k, v] of Object.entries(rawDoc)) {
+            if (v === null || v === undefined || k === '__typename') continue;
+            if (typeof v === 'object' && !Array.isArray(v) && (v as any)?._sys?.relativePath) {
+              const refRel = `content/${
+                collection === 'lesson'
+                  ? k === 'division'
+                    ? 'bible-divisions'
+                    : 'bible-genres'
+                  : collection === 'video'
+                    ? k === 'series'
+                      ? 'video-series'
+                      : k === 'speaker'
+                        ? 'speakers'
+                        : 'bible-genres'
+                    : 'image-categories'
+              }/${(v as any)._sys.relativePath}`;
+              cleanValues[k] = refRel;
+              if (
+                (collection === 'lesson' && k === 'division') ||
+                (collection === 'video' && k === 'series') ||
+                (collection === 'bibleImage' && k === 'category')
+              ) {
+                discoveredLinkedPaths.add((v as any)._sys.relativePath);
+              }
+            } else {
+              cleanValues[k] = v;
+            }
+          }
+
+          await saveDocumentViaTina(collection, newRel, cleanValues);
+          await tinaApi.request(DELETE_DOC_GQL, {
+            variables: { collection, relativePath: oldRel },
+          });
+          movedCount++;
+        }
+
+        // Optional linked Division / Playlist / Category display title update
+        const newDisplayTitle = linkedInput.value.trim();
+        if (linkedCb.checked && newDisplayTitle) {
+          const candidateTaxPaths = Array.from(discoveredLinkedPaths);
+          if (candidateTaxPaths.length === 0) {
+            candidateTaxPaths.push(`${oldLeaf}.md`);
+          }
+          for (const taxRel of candidateTaxPaths) {
+            try {
+              const UPDATE_TAX_GQL = `
+                mutation($collection: String!, $relativePath: String!, $params: DocumentUpdateMutation!) {
+                  updateDocument(collection: $collection, relativePath: $relativePath, params: $params) {
+                    __typename
+                  }
+                }
+              `;
+              const taxParams = tinaApi.schema?.transformPayload
+                ? tinaApi.schema.transformPayload(meta.linkedCollection, {
+                    _collection: meta.linkedCollection,
+                    title: newDisplayTitle,
+                  })
+                : { [meta.linkedCollection]: { title: newDisplayTitle } };
+              await tinaApi.request(UPDATE_TAX_GQL, {
+                variables: {
+                  collection: meta.linkedCollection,
+                  relativePath: taxRel,
+                  params: taxParams,
+                },
+              });
+            } catch {
+              // Non-blocking if linked document wasn't found
+            }
+          }
+        }
+
+        statusDiv.style.backgroundColor = '#f0fdf4';
+        statusDiv.style.color = '#15803d';
+        statusDiv.style.border = '1px solid #bbf7d0';
+        statusDiv.textContent = `Renamed folder to "${targetFolderPath}" (${movedCount} file${movedCount === 1 ? '' : 's'} moved). Opening renamed folder...`;
+
+        setTimeout(() => {
+          closeModal();
+          window.location.hash = `#/collections/${collection}/~/${targetFolderPath}`;
+          window.location.reload();
+        }, 1100);
+      } catch (err: any) {
+        statusDiv.style.backgroundColor = '#fef2f2';
+        statusDiv.style.color = '#b91c1c';
+        statusDiv.style.border = '1px solid #fecaca';
+        statusDiv.textContent = `Error: ${err?.message || 'Failed while renaming folder.'}`;
+        cancelBtn.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
+        nameInput.disabled = false;
+        linkedCb.disabled = false;
+        linkedInput.disabled = !linkedCb.checked;
+      }
     });
   }
 
@@ -2594,46 +3205,8 @@ export function setupAdminEnhancements() {
 
     try {
       const tinaApi = await assertTinaAuthenticated();
-      const LIST_GQL = `
-        query($first: Float, $after: String) {
-          ${meta.connection}(first: $first, after: $after) {
-            pageInfo {
-              hasNextPage
-              endCursor
-            }
-            edges {
-              node {
-                _sys {
-                  relativePath
-                }
-              }
-            }
-          }
-        }
-      `;
-
-      const seen = new Set<string>();
-      let after: string | undefined = undefined;
-      let hasNextPage = true;
-      let safety = 0;
-
-      while (hasNextPage && safety < 50) {
-        const res: any = await tinaApi.request(LIST_GQL, {
-          variables: { first: 100, ...(after ? { after } : {}) },
-        });
-        const conn = res?.[meta.connection];
-        const edges = conn?.edges || [];
-        for (const edge of edges) {
-          const rel = String(edge?.node?._sys?.relativePath || '').replace(/^\/+/, '');
-          if (rel.startsWith(`${cleanPrefix}/`) && !seen.has(rel)) {
-            seen.add(rel);
-            matchingPaths.push(rel);
-          }
-        }
-        hasNextPage = Boolean(conn?.pageInfo?.hasNextPage);
-        after = conn?.pageInfo?.endCursor || undefined;
-        safety++;
-      }
+      const scan = await listFolderRelativePaths(tinaApi, meta.connection, cleanPrefix);
+      matchingPaths = scan.matchingPaths;
 
       if (matchingPaths.length === 0) {
         summaryEl.innerHTML = `No documents found inside <code>${cleanPrefix}/</code>. If this folder was already deleted or only contains empty placeholders, it may clear on refresh.`;
@@ -2729,7 +3302,7 @@ export function setupAdminEnhancements() {
     renderCustomDashboard();
     injectAddPlaylistButton();
     injectImportDriveFolderButton();
-    injectDeleteFolderControls();
+    injectFolderActionControls();
   }
 
   let checkUiTimer: ReturnType<typeof setTimeout> | null = null;
