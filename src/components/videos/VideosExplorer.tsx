@@ -8,6 +8,7 @@ import { getPaginationItems } from '@/lib/pagination';
 
 interface VideosExplorerProps {
   videos: VideoCardData[];
+  genres?: string[];
   searchPlaceholder?: string | null;
   lecturesTitle?: string | null;
 }
@@ -16,6 +17,7 @@ const ITEMS_PER_PAGE = 6;
 
 export default function VideosExplorer({
   videos,
+  genres = [],
   searchPlaceholder,
   lecturesTitle,
 }: VideosExplorerProps) {
@@ -36,23 +38,53 @@ export default function VideosExplorer({
 
   const displayLecturesTitle = lecturesTitle || 'All Lectures & Seminars';
 
-  // Playlist options derived dynamically from videos
+  // Videos scoped by the selected language
+  const languageScopedVideos = useMemo(
+    () =>
+      selectedLanguage === 'All Languages'
+        ? videos
+        : videos.filter((v) => v.language === selectedLanguage),
+    [videos, selectedLanguage]
+  );
+
+  // Playlist options dynamically scoped to the selected language
   const playlistOptions = useMemo(
     () => [
       'All Playlists',
-      ...Array.from(new Set(videos.map((v) => v.series).filter(Boolean))).sort(),
+      ...Array.from(
+        new Set(languageScopedVideos.map((v) => v.series).filter(Boolean))
+      ).sort(),
     ],
-    [videos]
+    [languageScopedVideos]
   );
 
-  // Genre options derived dynamically from videos
-  const genreOptions = useMemo(
-    () => [
-      'All Genres',
-      ...Array.from(new Set(videos.map((v) => v.genre).filter(Boolean) as string[])).sort(),
-    ],
-    [videos]
+  // Genre item counts scoped to selected language & playlist
+  const genreScopeVideos = useMemo(
+    () =>
+      selectedPlaylist === 'All Playlists'
+        ? languageScopedVideos
+        : languageScopedVideos.filter((v) => v.series === selectedPlaylist),
+    [languageScopedVideos, selectedPlaylist]
   );
+
+  const genreCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    genreScopeVideos.forEach((v) => {
+      if (v.genre) {
+        map.set(v.genre, (map.get(v.genre) || 0) + 1);
+      }
+    });
+    return map;
+  }, [genreScopeVideos]);
+
+  // Merge TinaCMS Biblical Genres with any genres referenced on videos
+  const genreOptions = useMemo(() => {
+    const set = new Set<string>(genres);
+    videos.forEach((v) => {
+      if (v.genre) set.add(v.genre);
+    });
+    return Array.from(set).sort();
+  }, [genres, videos]);
 
   // Available languages dynamically derived from base list + whatever languages exist in videos
   const availableLanguages = useMemo(
@@ -130,9 +162,21 @@ export default function VideosExplorer({
     setCurrentPage(1);
   };
 
-  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedLanguage(e.target.value);
+  const applyLanguageSelection = (lang: string) => {
+    setSelectedLanguage(lang);
+    if (lang !== 'All Languages' && selectedPlaylist !== 'All Playlists') {
+      const stillValid = videos.some(
+        (v) => v.language === lang && v.series === selectedPlaylist
+      );
+      if (!stillValid) {
+        setSelectedPlaylist('All Playlists');
+      }
+    }
     setCurrentPage(1);
+  };
+
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    applyLanguageSelection(e.target.value);
   };
 
   const handleGenreChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -141,8 +185,7 @@ export default function VideosExplorer({
   };
 
   const handleLanguageSelect = (lang: string) => {
-    setSelectedLanguage(lang);
-    setCurrentPage(1);
+    applyLanguageSelection(lang);
   };
 
   const resetAllFilters = () => {
@@ -272,11 +315,15 @@ export default function VideosExplorer({
                 aria-label="Filter by Genre"
                 className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
               >
-                {genreOptions.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
+                <option value="All Genres">All Genres</option>
+                {genreOptions.map((g) => {
+                  const count = genreCounts.get(g) || 0;
+                  return (
+                    <option key={g} value={g}>
+                      {g} ({count})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

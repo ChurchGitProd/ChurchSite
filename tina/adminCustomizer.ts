@@ -1462,14 +1462,11 @@ export function setupAdminEnhancements() {
                 "
               />
               <datalist id="playlist-modal-genres-list">
-                <option value="Gospels">
-                <option value="Law / Pentateuch">
-                <option value="History">
-                <option value="Wisdom & Poetry">
-                <option value="Prophecy">
                 <option value="Epistles">
-                <option value="Devotional">
-                <option value="Doctrine & Theology">
+                <option value="Gospels">
+                <option value="Law">
+                <option value="Poetry &amp; Wisdom">
+                <option value="Prophecy">
               </datalist>
             </div>
 
@@ -1525,6 +1522,7 @@ export function setupAdminEnhancements() {
     });
 
     const form = modal.querySelector('#playlist-import-form') as HTMLFormElement;
+    populateGenreDatalist(modal.querySelector('#playlist-modal-genres-list'));
     const urlInput = modal.querySelector('#playlist-url-input') as HTMLInputElement;
     const nameInput = modal.querySelector('#playlist-name-input') as HTMLInputElement;
     const langInput = modal.querySelector('#playlist-lang-input') as HTMLInputElement;
@@ -1668,6 +1666,33 @@ export function setupAdminEnhancements() {
         resetControls();
       }
     });
+  }
+
+  async function populateGenreDatalist(datalistEl: HTMLDataListElement | Element | null) {
+    if (!datalistEl || !activeCms?.api?.tina?.request) return;
+    try {
+      const res = await activeCms.api.tina.request(
+        `query { genreConnection(first: 100) { edges { node { title } } } }`,
+        { variables: {} }
+      );
+      const titles: string[] = Array.from(
+        new Set(
+          (res?.genreConnection?.edges || [])
+            .map((e: any) => String(e?.node?.title || '').trim())
+            .filter(Boolean)
+        )
+      ).sort() as string[];
+      if (titles.length > 0) {
+        datalistEl.innerHTML = '';
+        titles.forEach((t) => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          datalistEl.appendChild(opt);
+        });
+      }
+    } catch {
+      // Keep default options if offline or unauthenticated
+    }
   }
 
   function buildRichTextAst(heading: string, paragraph: string) {
@@ -2011,14 +2036,11 @@ export function setupAdminEnhancements() {
                   "
                 />
                 <datalist id="drive-modal-genres-list">
-                  <option value="Gospels">
-                  <option value="Law / Pentateuch">
-                  <option value="History">
-                  <option value="Wisdom & Poetry">
-                  <option value="Prophecy">
                   <option value="Epistles">
-                  <option value="Devotional">
-                  <option value="Doctrine & Theology">
+                  <option value="Gospels">
+                  <option value="Law">
+                  <option value="Poetry &amp; Wisdom">
+                  <option value="Prophecy">
                 </datalist>
               </div>
             </div>
@@ -2075,6 +2097,7 @@ export function setupAdminEnhancements() {
     });
 
     const form = modal.querySelector('#drive-import-form') as HTMLFormElement;
+    populateGenreDatalist(modal.querySelector('#drive-modal-genres-list'));
     const urlInput = modal.querySelector('#drive-url-input') as HTMLInputElement;
     const nameInput = modal.querySelector('#drive-name-input') as HTMLInputElement;
     const langInput = modal.querySelector('#drive-lang-input') as HTMLInputElement;

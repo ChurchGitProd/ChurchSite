@@ -25,14 +25,23 @@ export default function ImagesExplorer({
 
   const displayArchiveTitle = archiveTitle || 'Image Archive';
 
-  // Categories come dynamically from the images data
+  // Images scoped by selected language
+  const languageScopedImages = useMemo(
+    () =>
+      selectedLanguage === 'All Languages'
+        ? images
+        : images.filter((img) => img.language === selectedLanguage),
+    [images, selectedLanguage]
+  );
+
+  // Categories scoped dynamically to the selected language
   const allCategories = useMemo(() => {
     const set = new Set<string>();
-    images.forEach((img) => {
+    languageScopedImages.forEach((img) => {
       if (img.category) set.add(img.category);
     });
     return ['All Categories', ...Array.from(set).sort()];
-  }, [images]);
+  }, [languageScopedImages]);
 
   // Available languages dynamically derived from base ministry languages + image items
   const availableLanguages = useMemo(
@@ -103,14 +112,25 @@ export default function ImagesExplorer({
     setCurrentPage(1);
   };
 
-  const handleLanguageSelect = (lang: string) => {
+  const applyLanguageSelection = (lang: string) => {
     setSelectedLanguage(lang);
+    if (lang !== 'All Languages' && selectedCategory !== 'All Categories') {
+      const stillValid = images.some(
+        (img) => img.language === lang && img.category === selectedCategory
+      );
+      if (!stillValid) {
+        setSelectedCategory('All Categories');
+      }
+    }
     setCurrentPage(1);
   };
 
+  const handleLanguageSelect = (lang: string) => {
+    applyLanguageSelection(lang);
+  };
+
   const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedLanguage(e.target.value);
-    setCurrentPage(1);
+    applyLanguageSelection(e.target.value);
   };
 
   const resetAllFilters = () => {

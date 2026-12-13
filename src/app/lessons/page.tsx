@@ -22,7 +22,7 @@ export const metadata = {
 export const revalidate = 60;
 
 export default async function Lessons() {
-  const [lessonsPageData, rawNodes, zoomInfoData] = await Promise.all([
+  const [lessonsPageData, rawNodes, zoomInfoData, genreNodes] = await Promise.all([
     cachedTinaQuery(['lessons-static'], () => client.queries.lessons({ relativePath: 'index.md' }), 60),
     cachedTinaQuery(
       ['lessons-list'],
@@ -30,7 +30,21 @@ export default async function Lessons() {
       60
     ),
     cachedTinaQuery(['lessons-zoom'], () => client.queries.zoomInfo({ relativePath: 'index.md' }), 60).catch(() => null),
+    cachedTinaQuery(
+      ['lessons-genres'],
+      () => fetchAllConnectionNodes((vars) => client.queries.genreConnection(vars), 'genreConnection'),
+      60
+    ).catch(() => []),
   ]);
+
+  const cmsGenres = Array.from(
+    new Set(
+      (genreNodes || [])
+        .filter((g): g is NonNullable<typeof g> => Boolean(g?.title))
+        .map((g) => g.title.trim())
+        .filter(Boolean)
+    )
+  ).sort();
 
   const data = lessonsPageData.data.lessons;
 
@@ -137,6 +151,7 @@ export default async function Lessons() {
           <div className="lg:col-span-12">
             <LessonsExplorer
               lessons={gridLessons.length > 0 ? gridLessons : allLessons}
+              genres={cmsGenres}
               searchPlaceholder={data.searchPlaceholder || 'Search lessons...'}
             />
           </div>

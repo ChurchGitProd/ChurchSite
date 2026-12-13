@@ -8,16 +8,16 @@ import { getPaginationItems } from '@/lib/pagination';
 
 interface LessonsExplorerProps {
   lessons: LessonCardData[];
+  genres?: string[];
   searchPlaceholder?: string;
-  divisions?: string[];
 }
 
 const ITEMS_PER_PAGE = 6;
 
 export default function LessonsExplorer({
   lessons,
+  genres = [],
   searchPlaceholder = 'Search lessons, divisions, languages...',
-  divisions = ['Pentateuch', 'Historical Books', 'Gospels & Acts', 'Epistles'],
 }: LessonsExplorerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDivision, setSelectedDivision] = useState('All Divisions');
@@ -34,23 +34,51 @@ export default function LessonsExplorer({
     }
   }, []);
 
-  // Dynamically derive divisions from default list + all lesson documents
+  // Lessons scoped by the currently selected language
+  const languageScopedLessons = useMemo(
+    () =>
+      selectedLanguage === 'All Languages'
+        ? lessons
+        : lessons.filter((l) => l.language === selectedLanguage),
+    [lessons, selectedLanguage]
+  );
+
+  // Dynamically derive divisions available within the selected language
   const allDivisions = useMemo(() => {
-    const set = new Set(divisions);
-    lessons.forEach((l) => {
+    const set = new Set<string>();
+    languageScopedLessons.forEach((l) => {
       if (l.division) set.add(l.division);
     });
     return Array.from(set).sort();
-  }, [lessons, divisions]);
+  }, [languageScopedLessons]);
 
-  // Dynamically derive genres from all lesson documents
+  // Scope genre item counts by selected language and division
+  const genreScopeLessons = useMemo(
+    () =>
+      selectedDivision === 'All Divisions'
+        ? languageScopedLessons
+        : languageScopedLessons.filter((l) => l.division === selectedDivision),
+    [languageScopedLessons, selectedDivision]
+  );
+
+  const genreCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    genreScopeLessons.forEach((l) => {
+      if (l.genre) {
+        map.set(l.genre, (map.get(l.genre) || 0) + 1);
+      }
+    });
+    return map;
+  }, [genreScopeLessons]);
+
+  // Merge TinaCMS Biblical Genres with any genres referenced on lessons
   const allGenres = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(genres);
     lessons.forEach((l) => {
       if (l.genre) set.add(l.genre);
     });
-    return ['All Genres', ...Array.from(set).sort()];
-  }, [lessons]);
+    return Array.from(set).sort();
+  }, [genres, lessons]);
 
   // Dynamically derive available languages from base list + all uploaded/imported lessons
   const availableLanguages = useMemo(
@@ -134,6 +162,14 @@ export default function LessonsExplorer({
 
   const handleLanguageChange = (val: string) => {
     setSelectedLanguage(val);
+    if (val !== 'All Languages' && selectedDivision !== 'All Divisions') {
+      const stillValid = lessons.some(
+        (l) => l.language === val && l.division === selectedDivision
+      );
+      if (!stillValid) {
+        setSelectedDivision('All Divisions');
+      }
+    }
     setCurrentPage(1);
   };
 
@@ -276,11 +312,15 @@ export default function LessonsExplorer({
                 aria-label="Filter by Genre"
                 className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
               >
-                {allGenres.map((genre) => (
-                  <option key={genre} value={genre}>
-                    {genre}
-                  </option>
-                ))}
+                <option value="All Genres">All Genres</option>
+                {allGenres.map((genre) => {
+                  const count = genreCounts.get(genre) || 0;
+                  return (
+                    <option key={genre} value={genre}>
+                      {genre} ({count})
+                    </option>
+                  );
+                })}
               </select>
             </div>
 

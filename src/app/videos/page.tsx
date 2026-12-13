@@ -17,18 +17,40 @@ export const metadata = {
 export const revalidate = 60;
 
 export default async function Videos() {
-  const [videosPageData, rawNodes] = await cachedTinaQuery(
-    ['videos-page'],
-    () =>
-      Promise.all([
-        client.queries.videos({ relativePath: 'index.md' }),
+  const [videosPageData, rawNodes, genreNodes] = await Promise.all([
+    cachedTinaQuery(
+      ['videos-static'],
+      () => client.queries.videos({ relativePath: 'index.md' }),
+      60
+    ),
+    cachedTinaQuery(
+      ['videos-list'],
+      () =>
         fetchAllConnectionNodes(
           (vars) => client.queries.videoConnection(vars),
           'videoConnection'
         ),
-      ]),
-    60
-  );
+      60
+    ),
+    cachedTinaQuery(
+      ['videos-genres'],
+      () =>
+        fetchAllConnectionNodes(
+          (vars) => client.queries.genreConnection(vars),
+          'genreConnection'
+        ),
+      60
+    ).catch(() => []),
+  ]);
+
+  const cmsGenres = Array.from(
+    new Set(
+      (genreNodes || [])
+        .filter((g): g is NonNullable<typeof g> => Boolean(g?.title))
+        .map((g) => g.title.trim())
+        .filter(Boolean)
+    )
+  ).sort();
 
   const data = videosPageData.data.videos;
 
@@ -125,6 +147,7 @@ export default async function Videos() {
         {/* Video Grid Section & Toolbar */}
         <VideosExplorer
           videos={allVideos}
+          genres={cmsGenres}
           searchPlaceholder={data.searchPlaceholder}
           lecturesTitle={data.lecturesTitle}
         />

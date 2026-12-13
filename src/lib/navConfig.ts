@@ -67,11 +67,11 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
       id: 'bible',
       label: 'Bible',
       items: [
-        { id: 'lessons', label: 'Lessons', href: '/lessons' },
-        { id: 'books', label: 'Books', href: '/books' },
-        { id: 'references', label: 'Scripture References', href: '/references' },
-        { id: 'images', label: 'Bible Images', href: '/images' },
+        { id: 'lessons', label: 'Bible Lessons', href: '/lessons' },
+        { id: 'references', label: 'Bible References', href: '/references' },
         { id: 'videos', label: 'Bible Videos', href: '/videos' },
+        { id: 'images', label: 'Bible Images', href: '/images' },
+        { id: 'books', label: 'Books', href: '/books' },
       ],
     },
     {
