@@ -167,8 +167,8 @@ export default defineConfig({
           {
             type: "string",
             name: "pdfUrl",
-            label: "Cloudflare R2 / External PDF URL",
-            description: "Upload a PDF straight to Cloudflare R2 or paste an R2 / Google Drive PDF URL.",
+            label: "Cloudflare / External PDF URL (Recommended)",
+            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link, or click 'Upload PDF to R2' to upload a PDF file directly.",
             ui: {
               component: R2PdfField,
               validate: validatePdfField,
@@ -372,8 +372,8 @@ export default defineConfig({
           {
             type: "string",
             name: "pdfUrl",
-            label: "Cloudflare R2 / Google Drive PDF URL",
-            description: "Upload a PDF directly to Cloudflare R2, or paste an R2 / Google Drive PDF link instead of uploading to Git.",
+            label: "Cloudflare / External PDF URL (Recommended)",
+            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link, or click 'Upload PDF to R2' to upload a PDF file directly.",
             ui: {
               component: R2PdfField,
               validate: validatePdfField,
