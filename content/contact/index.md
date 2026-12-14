@@ -12,7 +12,7 @@ emailCard:
 phoneCard:
   title: Call Us
   description: 'Mon-Fri, 9:00 AM - 5:00 PM EST'
-  phone: +91 8867768876
+  phone: +91 8838989619
 locationCard:
   title: Visit Us
   description: Our main office location
