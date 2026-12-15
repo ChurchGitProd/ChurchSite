@@ -168,7 +168,7 @@ export default defineConfig({
             type: "string",
             name: "pdfUrl",
             label: "Cloudflare / External PDF URL (Recommended)",
-            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link, or click 'Upload PDF to R2' to upload a PDF file directly.",
+            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link or Google Drive PDF URL.",
             ui: {
               component: R2PdfField,
               validate: validatePdfField,
@@ -373,7 +373,7 @@ export default defineConfig({
             type: "string",
             name: "pdfUrl",
             label: "Cloudflare / External PDF URL (Recommended)",
-            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link, or click 'Upload PDF to R2' to upload a PDF file directly.",
+            description: "Click 'Paste URL' to paste a Cloudflare R2 / CDN PDF link or Google Drive PDF URL.",
             ui: {
               component: R2PdfField,
               validate: validatePdfField,
