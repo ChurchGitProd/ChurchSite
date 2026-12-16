@@ -30,8 +30,8 @@ scriptureOfTheDay:
       verse: 'For I know the plans I have for you, declares the Lord, plans to prosper you and not to harm you, plans to give you hope and a future.'
       reference: 'Jeremiah 29:11'
     - day: 6
-      verse: Fir i Know the plans i have for you plans to prosper you not to harm you
-      reference: 'Jeremiah 29:11'
+      verse: The Lord is my shephard
+      reference: 'Psalms 23:1'
   verse: The Lord is my Shephard
   reference: 'Psalm 23 : 1'
 featuredLessons:
