@@ -1,5 +1,5 @@
 ---
-announcementText: EXPLORING THE SACRED TEXTS WITH SCHOLARLY PRECISION & REVERENCE
+announcementText: EXPLORING THE SACRED TEXTS WITH SCHOLARLY PRECISION
 announcementSubtext: Join our next live Zoom Seminar this Thursday
 hero:
   badgeText: PREMIUM DIGITAL BIBLE LIBRARY & SCHOLARLY ARCHIVE
