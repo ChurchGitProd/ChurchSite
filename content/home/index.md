@@ -32,6 +32,9 @@ scriptureOfTheDay:
     - day: 6
       verse: The Lord is my shephard
       reference: 'Psalms 23:1'
+    - day: 7
+      verse: Do not Fear for i am with you
+      reference: 'Isaiah 41:10'
   verse: The Lord is my Shephard
   reference: 'Psalm 23 : 1'
 featuredLessons:
