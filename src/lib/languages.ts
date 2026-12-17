@@ -4,12 +4,12 @@
  */
 
 export const BASE_MINISTRY_LANGUAGES = [
-  'Nepali',
   'Kannada',
   'English',
   'Tamil',
   'Telugu',
   'Hindi',
+  'Nepali',
   'Malayalam',
 ] as const;
 

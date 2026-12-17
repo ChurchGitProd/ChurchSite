@@ -126,7 +126,7 @@ export default async function Books() {
               description={featuredBook?.description as string}
               downloadButtonText={data.featuredBook?.downloadButtonText}
               abstractButtonText={data.featuredBook?.abstractButtonText}
-              pdfFile={featuredBook?.pdfFile as string}
+              pdfFile={((featuredBook as any)?.pdfUrl || featuredBook?.pdfFile) as string}
             />
           </div>
 

@@ -53,13 +53,84 @@ export default async function Home() {
         60
       ).catch(() => []),
     ]);
-  const data = homeData.data.home;
+  const data = homeData.data.home as any;
   const seminar = resolveUpcomingZoomSeminar(zoomInfoData?.data?.zoomInfo);
-  const featuredVideos = resolveFeaturedVideos(videoNodes);
-  const featuredLessons = resolveFeaturedLessons(lessonNodes);
-  const latestReferences = resolveLatestReferences(bibleReferenceNodes);
-  const galleryImages = resolveLatestImages(bibleImageNodes);
-  const featuredBooks = resolveFeaturedBooks(bookNodes).map((b) => ({
+
+  const pickHomeItems = <
+    T extends { _sys?: { relativePath?: string | null; filename?: string | null } | null; title?: string | null }
+  >(
+    items: any[] | null | undefined,
+    refKey: string,
+    allNodes: T[],
+    limit: number,
+    decorate: (node: T, idx: number) => T
+  ): T[] => {
+    if (!Array.isArray(items) || items.length === 0) return [];
+    const picked: T[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < items.length && picked.length < limit; i++) {
+      const refVal = items[i]?.[refKey];
+      if (!refVal) continue;
+      const rawRel =
+        typeof refVal === 'string'
+          ? refVal.replace(/^content\/[^/]+\//, '')
+          : refVal?._sys?.relativePath || refVal?._sys?.filename || '';
+      const cleanRel = rawRel.replace(/^\/+/, '');
+      const match = allNodes.find((n) => {
+        const nRel = (n._sys?.relativePath || '').replace(/^\/+/, '');
+        const nFile = (n._sys?.filename || '').replace(/^\/+/, '');
+        return (
+          (cleanRel && (nRel === cleanRel || nFile === cleanRel)) ||
+          (refVal?.title && n.title === refVal.title)
+        );
+      });
+      if (match) {
+        const key = match._sys?.relativePath || match._sys?.filename || match.title || String(i);
+        if (!seen.has(key)) {
+          seen.add(key);
+          picked.push(decorate(match, picked.length));
+        }
+      }
+    }
+    return picked;
+  };
+
+  const nowMs = Date.now();
+  const manualVideos = pickHomeItems(data.featuredVideos?.items, 'video', videoNodes as any[], 3, (n, i) => ({
+    ...n,
+    featured: 'yes',
+    featuredPosition: String(i + 1),
+  }));
+  const manualLessons = pickHomeItems(data.featuredLessons?.items, 'lesson', lessonNodes as any[], 3, (n, i) => ({
+    ...n,
+    featured: 'yes',
+    featuredPosition: String(i + 1),
+  }));
+  const manualRefs = pickHomeItems(
+    data.latestReferences?.items,
+    'reference',
+    bibleReferenceNodes as any[],
+    2,
+    (n, i) => ({ ...n, addedDate: new Date(nowMs - i * 1000).toISOString() })
+  );
+  const manualImages = pickHomeItems(
+    data.galleryPreview?.items,
+    'image',
+    bibleImageNodes as any[],
+    4,
+    (n, i) => ({ ...n, dateAdded: new Date(nowMs - i * 1000).toISOString() })
+  );
+  const manualBooks = pickHomeItems(data.featuredPublications?.items, 'book', bookNodes as any[], 2, (n, i) => ({
+    ...n,
+    featured: 'yes',
+    featuredPosition: String(i + 1),
+  }));
+
+  const featuredVideos = resolveFeaturedVideos(manualVideos.length > 0 ? manualVideos : videoNodes);
+  const featuredLessons = resolveFeaturedLessons(manualLessons.length > 0 ? manualLessons : lessonNodes);
+  const latestReferences = resolveLatestReferences(manualRefs.length > 0 ? manualRefs : bibleReferenceNodes);
+  const galleryImages = resolveLatestImages(manualImages.length > 0 ? manualImages : bibleImageNodes);
+  const featuredBooks = resolveFeaturedBooks(manualBooks.length > 0 ? manualBooks : bookNodes).map((b) => ({
     badge: 'Book Highlight',
     title: b.title,
     author: b.author as string,

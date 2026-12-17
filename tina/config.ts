@@ -1031,16 +1031,38 @@ export default defineConfig({
             ],
           },
           {
-                        type: "object",
+            type: "object",
             name: "featuredLessons",
             label: "Featured Lessons Section",
             description:
-              "The lessons in this section are chosen per lesson: open a lesson in 'Bible Lessons', set 'Featured on Home Page' to Yes, and pick a position (1-3). This block only controls the section heading.",
+              "Choose up to 3 featured Bible Lessons directly here (or leave empty to auto-show lessons marked Featured on Home Page).",
             fields: [
               {
                 type: "string",
                 name: "sectionTitle",
                 label: "Section Title",
+              },
+              {
+                type: "object",
+                name: "items",
+                label: "Selected Featured Lessons (Up to 3)",
+                list: true,
+                ui: {
+                  itemProps: (item) => {
+                    const ref = typeof item?.lesson === "string" ? item.lesson : item?.lesson?._sys?.filename || "";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Lesson";
+                    return { label: clean };
+                  },
+                },
+                fields: [
+                  {
+                    type: "reference",
+                    name: "lesson",
+                    label: "Bible Lesson",
+                    collections: ["lesson"],
+                    required: true,
+                  },
+                ],
               },
             ],
           },
@@ -1049,12 +1071,34 @@ export default defineConfig({
             name: "latestReferences",
             label: "Latest Bible References Section",
             description:
-              "This section automatically shows the 2 scripture references with the newest 'Date Added'. Set it on each document in 'Scripture References'. This block only controls the section heading.",
+              "Choose up to 2 Scripture References directly here (or leave empty to auto-show the 2 newest by Date Added).",
             fields: [
               {
                 type: "string",
                 name: "sectionTitle",
                 label: "Section Title",
+              },
+              {
+                type: "object",
+                name: "items",
+                label: "Selected Scripture References (Up to 2)",
+                list: true,
+                ui: {
+                  itemProps: (item) => {
+                    const ref = typeof item?.reference === "string" ? item.reference : item?.reference?._sys?.filename || "";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Reference";
+                    return { label: clean };
+                  },
+                },
+                fields: [
+                  {
+                    type: "reference",
+                    name: "reference",
+                    label: "Scripture Reference",
+                    collections: ["bibleReference"],
+                    required: true,
+                  },
+                ],
               },
             ],
           },
@@ -1063,26 +1107,70 @@ export default defineConfig({
             name: "featuredVideos",
             label: "Featured Bible Videos Section",
             description:
-              "The videos in this section are chosen per video: open a video in 'Video Lectures', set 'Featured on Home Page' to Yes, and pick a position (1-3). This block only controls the section heading.",
+              "Choose up to 3 featured Video Lectures directly here (or leave empty to auto-show videos marked Featured on Home Page).",
             fields: [
               {
                 type: "string",
                 name: "sectionTitle",
                 label: "Section Title",
               },
+              {
+                type: "object",
+                name: "items",
+                label: "Selected Featured Videos (Up to 3)",
+                list: true,
+                ui: {
+                  itemProps: (item) => {
+                    const ref = typeof item?.video === "string" ? item.video : item?.video?._sys?.filename || "";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Video";
+                    return { label: clean };
+                  },
+                },
+                fields: [
+                  {
+                    type: "reference",
+                    name: "video",
+                    label: "Video Lecture",
+                    collections: ["video"],
+                    required: true,
+                  },
+                ],
+              },
             ],
           },
           {
-                        type: "object",
+            type: "object",
             name: "galleryPreview",
             label: "Gallery Preview Section",
             description:
-              "This section automatically shows the newest images by 'Date Added'. Set it on each document in 'Sacred Images'. This block only controls the section heading.",
+              "Choose up to 4 Sacred Images directly here (or leave empty to auto-show the newest images by Date Added).",
             fields: [
               {
                 type: "string",
                 name: "sectionTitle",
                 label: "Section Title",
+              },
+              {
+                type: "object",
+                name: "items",
+                label: "Selected Gallery Images (Up to 4)",
+                list: true,
+                ui: {
+                  itemProps: (item) => {
+                    const ref = typeof item?.image === "string" ? item.image : item?.image?._sys?.filename || "";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Image";
+                    return { label: clean };
+                  },
+                },
+                fields: [
+                  {
+                    type: "reference",
+                    name: "image",
+                    label: "Sacred Image",
+                    collections: ["bibleImage"],
+                    required: true,
+                  },
+                ],
               },
             ],
           },
@@ -1091,12 +1179,34 @@ export default defineConfig({
             name: "featuredPublications",
             label: "Featured Publications Section",
             description:
-              "Books are chosen per document: set Featured to Yes and pick a position (1-2). This block only controls the section heading.",
+              "Choose up to 2 Featured Books directly here (or leave empty to auto-show books marked Featured).",
             fields: [
               {
                 type: "string",
                 name: "sectionTitle",
                 label: "Section Title",
+              },
+              {
+                type: "object",
+                name: "items",
+                label: "Selected Featured Books (Up to 2)",
+                list: true,
+                ui: {
+                  itemProps: (item) => {
+                    const ref = typeof item?.book === "string" ? item.book : item?.book?._sys?.filename || "";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Book";
+                    return { label: clean };
+                  },
+                },
+                fields: [
+                  {
+                    type: "reference",
+                    name: "book",
+                    label: "Book",
+                    collections: ["book"],
+                    required: true,
+                  },
+                ],
               },
             ],
           },
@@ -1858,8 +1968,8 @@ export default defineConfig({
               {
                 type: "string",
                 name: "actionUrl",
-                label: "Action URL (e.g. /videos for recordings)",
-                description: "For recordings use a page path like /videos. For an upcoming session you can paste its Zoom link here; the home page banner and announcement bar use the soonest upcoming date.",
+                label: "Zoom Meeting Link or Recording URL",
+                description: "For an Upcoming session, paste its Zoom meeting link (https://...zoom.us/...) — a clickable Join Zoom Meeting button will appear on the schedule. For past recordings, enter /videos or a video link.",
               },
               {
                 type: "boolean",

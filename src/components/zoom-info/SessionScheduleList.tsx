@@ -158,7 +158,46 @@ export default function SessionScheduleList({
                   <span>{speaker}</span>
                 </span>
 
-                {isUpcoming || !actionUrl ? (
+                {isUpcoming ? (
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {timeOrAction && (
+                      <span className="flex items-center gap-1.5">
+                        <svg
+                          className="w-3.5 h-3.5 text-tertiary"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>{timeOrAction}</span>
+                      </span>
+                    )}
+                    {actionUrl && (/^https?:\/\//i.test(actionUrl) ? (
+                      <a
+                        href={actionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1 bg-primary text-primary-foreground font-bold rounded hover:bg-primary/90 transition-colors inline-flex items-center gap-1"
+                      >
+                        <span>Join Zoom Meeting</span>
+                        <span>↗</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href={actionUrl}
+                        className="text-tertiary font-bold hover:underline"
+                      >
+                        Join Session →
+                      </Link>
+                    ))}
+                  </div>
+                ) : !actionUrl ? (
                   <span className="flex items-center gap-1.5">
                     <svg
                       className="w-3.5 h-3.5 text-tertiary"
