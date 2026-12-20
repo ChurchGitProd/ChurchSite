@@ -4,7 +4,6 @@ import AnnouncementBar from '@/components/home/AnnouncementBar';
 import HomeHero from '@/components/home/HomeHero';
 import ScriptureOfTheDay from '@/components/home/ScriptureOfTheDay';
 import FeaturedLessonsSection from '@/components/home/FeaturedLessonsSection';
-import LatestReferencesSection from '@/components/home/LatestReferencesSection';
 import FeaturedVideosSection from '@/components/home/FeaturedVideosSection';
 import ESwordSection from '@/components/home/ESwordSection';
 import GalleryPreviewSection from '@/components/home/GalleryPreviewSection';
@@ -13,7 +12,6 @@ import ZoomMeetingCard from '@/components/home/ZoomMeetingCard';
 import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
 import { resolveFeaturedVideos } from '@/lib/featuredVideos';
 import { resolveFeaturedLessons } from '@/lib/featuredLessons';
-import { resolveLatestReferences } from '@/lib/latestReferences';
 import { resolveLatestImages } from '@/lib/latestImages';
 import { resolveFeaturedBooks } from '@/lib/featuredPublications';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
@@ -23,7 +21,7 @@ import { client } from "../../tina/__generated__/client";
 export const revalidate = 60;
 
 export default async function Home() {
-  const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleReferenceNodes, bibleImageNodes, bookNodes] =
+  const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleImageNodes, bookNodes] =
     await Promise.all([
       cachedTinaQuery(['home-static'], () => client.queries.home({ relativePath: "index.md" }), 60),
       cachedTinaQuery(['home-zoom'], () => client.queries.zoomInfo({ relativePath: "index.md" }), 60).catch(() => null),
@@ -35,11 +33,6 @@ export default async function Home() {
       cachedTinaQuery(
         ['home-lessons'],
         () => fetchAllConnectionNodes((vars) => client.queries.lessonConnection(vars), "lessonConnection"),
-        60
-      ).catch(() => []),
-      cachedTinaQuery(
-        ['home-refs'],
-        () => fetchAllConnectionNodes((vars) => client.queries.bibleReferenceConnection(vars), "bibleReferenceConnection"),
         60
       ).catch(() => []),
       cachedTinaQuery(
@@ -106,13 +99,6 @@ export default async function Home() {
     featured: 'yes',
     featuredPosition: String(i + 1),
   }));
-  const manualRefs = pickHomeItems(
-    data.latestReferences?.items,
-    'reference',
-    bibleReferenceNodes as any[],
-    2,
-    (n, i) => ({ ...n, addedDate: new Date(nowMs - i * 1000).toISOString() })
-  );
   const manualImages = pickHomeItems(
     data.galleryPreview?.items,
     'image',
@@ -128,7 +114,6 @@ export default async function Home() {
 
   const featuredVideos = resolveFeaturedVideos(manualVideos.length > 0 ? manualVideos : videoNodes);
   const featuredLessons = resolveFeaturedLessons(manualLessons.length > 0 ? manualLessons : lessonNodes);
-  const latestReferences = resolveLatestReferences(manualRefs.length > 0 ? manualRefs : bibleReferenceNodes);
   const galleryImages = resolveLatestImages(manualImages.length > 0 ? manualImages : bibleImageNodes);
   const featuredBooks = resolveFeaturedBooks(manualBooks.length > 0 ? manualBooks : bookNodes).map((b) => ({
     badge: 'Book Highlight',
@@ -169,10 +154,6 @@ export default async function Home() {
         <FeaturedLessonsSection
           sectionTitle={data.featuredLessons?.sectionTitle}
           lessons={featuredLessons}
-        />
-        <LatestReferencesSection
-          sectionTitle={data.latestReferences?.sectionTitle}
-          items={latestReferences}
         />
         <FeaturedVideosSection
           sectionTitle={data.featuredVideos?.sectionTitle}

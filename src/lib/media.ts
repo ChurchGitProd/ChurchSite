@@ -159,6 +159,20 @@ export function getGoogleDriveViewUrl(url?: string | null): string | null {
   return id ? `https://drive.google.com/file/d/${id}/view` : null;
 }
 
+export function getPdfThumbnailUrl(
+  pdfUrl?: string | null,
+  customThumbnail?: string | null
+): string | null {
+  if (customThumbnail && customThumbnail.trim()) {
+    return sanitizeImageUrl(customThumbnail);
+  }
+  const driveId = extractGoogleDriveFileId(pdfUrl);
+  if (driveId) {
+    return `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`;
+  }
+  return null;
+}
+
 export function getGoogleDriveDownloadUrl(url?: string | null): string | null {
   const id = extractGoogleDriveFileId(url);
   return id ? `https://drive.google.com/uc?export=download&id=${id}` : null;

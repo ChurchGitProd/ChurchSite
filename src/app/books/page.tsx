@@ -2,11 +2,9 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
-import FeaturedBookSpotlight from '@/components/books/FeaturedBookSpotlight';
 import BooksExplorer from '@/components/books/BooksExplorer';
 import BooksSidebar from '@/components/books/BooksSidebar';
 import { BookCardData } from '@/components/books/BookCard';
-import { resolveFeaturedBooks } from '@/lib/featuredPublications';
 import { refTitle } from '@/lib/featured';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
@@ -32,7 +30,6 @@ export default async function Books() {
   );
 
   const data = booksPageData.data.books;
-  const featuredBook = resolveFeaturedBooks(rawNodes, 1)[0] ?? null;
 
   const allBooks: BookCardData[] = rawNodes
     .filter((node): node is NonNullable<typeof node> => Boolean(node))
@@ -116,29 +113,14 @@ export default async function Books() {
       {/* Main Content Layout */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Top Row: Spotlight (8) + Sidebar Widgets (4) */}
           <div className="lg:col-span-8">
-            {/* Featured Book Spotlight — the doc set to Featured position 1 */}
-            <FeaturedBookSpotlight
-              badge={data.featuredBook?.badge}
-              title={featuredBook?.title as string}
-              coverImage={featuredBook?.coverImage as string}
-              description={featuredBook?.description as string}
-              downloadButtonText={data.featuredBook?.downloadButtonText}
-              abstractButtonText={data.featuredBook?.abstractButtonText}
-              pdfFile={((featuredBook as any)?.pdfUrl || featuredBook?.pdfFile) as string}
-            />
-          </div>
-
-          <BooksSidebar />
-
-          {/* Bottom Row: Full-Width Books Explorer */}
-          <div className="lg:col-span-12">
             <BooksExplorer
               books={allBooks}
               searchPlaceholder={data.searchPlaceholder}
             />
           </div>
+
+          <BooksSidebar />
         </div>
       </main>
 

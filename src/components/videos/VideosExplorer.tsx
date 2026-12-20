@@ -13,18 +13,16 @@ interface VideosExplorerProps {
   lecturesTitle?: string | null;
 }
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 12;
 
 export default function VideosExplorer({
   videos,
-  genres = [],
   searchPlaceholder,
   lecturesTitle,
 }: VideosExplorerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlaylist, setSelectedPlaylist] = useState('All Playlists');
   const [selectedLanguage, setSelectedLanguage] = useState('All Languages');
-  const [selectedGenre, setSelectedGenre] = useState('All Genres');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -58,34 +56,6 @@ export default function VideosExplorer({
     [languageScopedVideos]
   );
 
-  // Genre item counts scoped to selected language & playlist
-  const genreScopeVideos = useMemo(
-    () =>
-      selectedPlaylist === 'All Playlists'
-        ? languageScopedVideos
-        : languageScopedVideos.filter((v) => v.series === selectedPlaylist),
-    [languageScopedVideos, selectedPlaylist]
-  );
-
-  const genreCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    genreScopeVideos.forEach((v) => {
-      if (v.genre) {
-        map.set(v.genre, (map.get(v.genre) || 0) + 1);
-      }
-    });
-    return map;
-  }, [genreScopeVideos]);
-
-  // Merge TinaCMS Biblical Genres with any genres referenced on videos
-  const genreOptions = useMemo(() => {
-    const set = new Set<string>(genres);
-    videos.forEach((v) => {
-      if (v.genre) set.add(v.genre);
-    });
-    return Array.from(set).sort();
-  }, [genres, videos]);
-
   // Available languages dynamically derived from base list + whatever languages exist in videos
   const availableLanguages = useMemo(
     () => mergeAvailableLanguages(videos.map((v) => v.language)),
@@ -109,20 +79,12 @@ export default function VideosExplorer({
         }
       }
 
-      // 3. Genre Filter
-      if (selectedGenre !== 'All Genres') {
-        if (item.genre !== selectedGenre) {
-          return false;
-        }
-      }
-
-      // 4. Search Query
+      // 3. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = item.title.toLowerCase().includes(q);
         const matchesScripture = item.scripture.toLowerCase().includes(q);
         const matchesPlaylist = item.series.toLowerCase().includes(q);
-        const matchesGenre = item.genre ? item.genre.toLowerCase().includes(q) : false;
         const matchesDescription = item.description.toLowerCase().includes(q);
         const matchesLanguage = item.language ? item.language.toLowerCase().includes(q) : false;
 
@@ -130,7 +92,6 @@ export default function VideosExplorer({
           !matchesTitle &&
           !matchesScripture &&
           !matchesPlaylist &&
-          !matchesGenre &&
           !matchesDescription &&
           !matchesLanguage
         ) {
@@ -140,7 +101,7 @@ export default function VideosExplorer({
 
       return true;
     });
-  }, [videos, searchQuery, selectedPlaylist, selectedLanguage, selectedGenre]);
+  }, [videos, searchQuery, selectedPlaylist, selectedLanguage]);
 
   const totalPages = Math.max(1, Math.ceil(filteredVideos.length / ITEMS_PER_PAGE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -175,15 +136,6 @@ export default function VideosExplorer({
     setCurrentPage(1);
   };
 
-  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    applyLanguageSelection(e.target.value);
-  };
-
-  const handleGenreChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setSelectedGenre(e.target.value);
-    setCurrentPage(1);
-  };
-
   const handleLanguageSelect = (lang: string) => {
     applyLanguageSelection(lang);
   };
@@ -192,15 +144,13 @@ export default function VideosExplorer({
     setSearchQuery('');
     setSelectedPlaylist('All Playlists');
     setSelectedLanguage('All Languages');
-    setSelectedGenre('All Genres');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedPlaylist !== 'All Playlists' ||
-    selectedLanguage !== 'All Languages' ||
-    selectedGenre !== 'All Genres';
+    selectedLanguage !== 'All Languages';
 
   return (
     <div className="space-y-4">
@@ -290,43 +240,6 @@ export default function VideosExplorer({
               </select>
             </div>
 
-            {/* 2. Language Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedLanguage}
-                onChange={handleLanguageChange}
-                aria-label="Filter by Language"
-                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
-              >
-                <option value="All Languages">All Languages</option>
-                {availableLanguages.map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 3. Genre Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedGenre}
-                onChange={handleGenreChange}
-                aria-label="Filter by Genre"
-                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
-              >
-                <option value="All Genres">All Genres</option>
-                {genreOptions.map((g) => {
-                  const count = genreCounts.get(g) || 0;
-                  return (
-                    <option key={g} value={g}>
-                      {g} ({count})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
             {/* Clear Filters Button */}
             {hasActiveFilters && (
               <button
@@ -356,8 +269,7 @@ export default function VideosExplorer({
             <span>{displayLecturesTitle}</span>
           </h3>
           {(selectedLanguage !== 'All Languages' ||
-            selectedPlaylist !== 'All Playlists' ||
-            selectedGenre !== 'All Genres') && (
+            selectedPlaylist !== 'All Playlists') && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
               <span>Filtering by:</span>
               {selectedLanguage !== 'All Languages' && (
@@ -368,11 +280,6 @@ export default function VideosExplorer({
               {selectedPlaylist !== 'All Playlists' && (
                 <span className="px-2 py-0.5 bg-tertiary/15 text-tertiary font-bold rounded">
                   {selectedPlaylist}
-                </span>
-              )}
-              {selectedGenre !== 'All Genres' && (
-                <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
-                  {selectedGenre}
                 </span>
               )}
             </div>

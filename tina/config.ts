@@ -234,7 +234,7 @@ export default defineConfig({
       },
       {
         name: "lesson",
-        label: "Bible Lessons",
+        label: "Bible Study",
         path: "content/lessons",
         format: "mdx",
         match: {
@@ -430,130 +430,6 @@ export default defineConfig({
         ],
       },
       {
-        name: "bibleReference",
-        label: "Scripture References",
-        path: "content/references",
-        format: "mdx",
-        match: {
-          include: "*",
-          exclude: "index",
-        },
-        ui: {
-          filename: {
-            slugify: (values: any) => {
-              const base = String(values?.title || "reference").toLowerCase();
-              const slug = base
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-                .slice(0, 80);
-              return slug || "reference";
-            },
-          },
-        },
-        fields: [
-          {
-            type: "string",
-            name: "title",
-            label: "Title",
-            required: true,
-            description: 'Short descriptive title, e.g. "The Shema and the Greatest Commandment".',
-          },
-          {
-            type: "string",
-            name: "scripture",
-            label: "Scripture Reference",
-            required: true,
-            description: 'Book and verse range, e.g. "Deuteronomy 6:4-9" or "Matthew 1:22-23".',
-          },
-          {
-            type: "string",
-            name: "category",
-            label: "Category",
-            required: true,
-            description: 'Theological grouping shown on the card, e.g. "Torah Law", "Prophecy Fulfillment", or "Messianic Prophecy".',
-          },
-          {
-            type: "string",
-            name: "description",
-            label: "Description",
-            required: true,
-            description: 'One or two sentences summarizing the reference, e.g. "Cross-references the Psalm\'s imagery of suffering with the crucifixion accounts in the Gospels."',
-            ui: {
-              component: "textarea",
-            },
-          },
-          {
-            type: "image",
-            name: "image",
-            label: "Reference Image",
-            description: "Optional cover image shown on the reference detail page.",
-          },
-          {
-            type: "string",
-            name: "author",
-            label: "Author / Scholar",
-            required: true,
-            description: 'Who wrote the commentary, e.g. "Dr. Charles Vance".',
-          },
-          {
-            type: "string",
-            name: "testament",
-            label: "Testament",
-            options: ["Old Testament", "New Testament"],
-            required: true,
-            description: "Which testament the scripture comes from.",
-          },
-          {
-            type: "reference",
-            name: "genre",
-            label: "Biblical Genre",
-            collections: ["genre"],
-            required: true,
-            description:
-              "Pick the genre. To add or remove options, open the 'Biblical Genres' collection in the left sidebar and create or delete a genre.",
-          },
-          {
-            type: "datetime",
-            name: "addedDate",
-            label: "Date Added",
-            description:
-              "The two references with the newest Date Added are shown in 'Latest Bible References' on the home page.",
-            ui: {
-              dateFormat: "MMM DD, YYYY",
-            },
-          },
-          {
-            type: "string",
-            name: "featured",
-            label: "Featured Scholarly Reference",
-            options: ["no", "yes"],
-            description:
-              "Set to 'Yes' to showcase this reference in the highlighted spotlight at the top of the Scripture References page. Only one should be 'Yes' — if several are marked, the one with the newest Date Added is used.",
-          },
-          {
-            type: "string",
-            name: "tags",
-            label: "Tags",
-            list: true,
-            description: 'Small labels shown as chips on the card, e.g. "Prophecy", "Atonement", "Gospel Parallel". Add as many as you like.',
-          },
-          {
-            type: "string",
-            name: "crossReferences",
-            label: "Cross References",
-            description:
-              'Optional list shown in the home-page featured spotlight, e.g. "Romans 4, Galatians 3, Hebrews 11".',
-          },
-          {
-            type: "rich-text",
-            name: "body",
-            label: "Commentary Body",
-            isBody: true,
-            description: "The full commentary text — headings, paragraphs, quotes and lists are all rendered on the reference detail page.",
-          },
-        ],
-      },
-      {
         name: "video",
         label: "Video Lectures",
         path: "content/videos",
@@ -745,7 +621,7 @@ export default defineConfig({
       },
       {
         name: "bibleImage",
-        label: "Sacred Images",
+        label: "Gallery",
         path: "content/images",
         format: "mdx",
         match: {
@@ -1033,9 +909,9 @@ export default defineConfig({
           {
             type: "object",
             name: "featuredLessons",
-            label: "Featured Lessons Section",
+            label: "Featured Bible Study Section",
             description:
-              "Choose up to 3 featured Bible Lessons directly here (or leave empty to auto-show lessons marked Featured on Home Page).",
+              "Pick up to 3 Bible Studies to display on the Home page (or leave empty to auto-show studies marked Featured).",
             fields: [
               {
                 type: "string",
@@ -1045,12 +921,12 @@ export default defineConfig({
               {
                 type: "object",
                 name: "items",
-                label: "Selected Featured Lessons (Up to 3)",
+                label: "Selected Featured Bible Studies (Up to 3)",
                 list: true,
                 ui: {
                   itemProps: (item) => {
                     const ref = typeof item?.lesson === "string" ? item.lesson : item?.lesson?._sys?.filename || "";
-                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Lesson";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Bible Study";
                     return { label: clean };
                   },
                 },
@@ -1058,44 +934,8 @@ export default defineConfig({
                   {
                     type: "reference",
                     name: "lesson",
-                    label: "Bible Lesson",
+                    label: "Bible Study",
                     collections: ["lesson"],
-                    required: true,
-                  },
-                ],
-              },
-            ],
-          },
-          {
-            type: "object",
-            name: "latestReferences",
-            label: "Latest Bible References Section",
-            description:
-              "Choose up to 2 Scripture References directly here (or leave empty to auto-show the 2 newest by Date Added).",
-            fields: [
-              {
-                type: "string",
-                name: "sectionTitle",
-                label: "Section Title",
-              },
-              {
-                type: "object",
-                name: "items",
-                label: "Selected Scripture References (Up to 2)",
-                list: true,
-                ui: {
-                  itemProps: (item) => {
-                    const ref = typeof item?.reference === "string" ? item.reference : item?.reference?._sys?.filename || "";
-                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Reference";
-                    return { label: clean };
-                  },
-                },
-                fields: [
-                  {
-                    type: "reference",
-                    name: "reference",
-                    label: "Scripture Reference",
-                    collections: ["bibleReference"],
                     required: true,
                   },
                 ],
@@ -1141,9 +981,9 @@ export default defineConfig({
           {
             type: "object",
             name: "galleryPreview",
-            label: "Gallery Preview Section",
+            label: "Featured Gallery Section",
             description:
-              "Choose up to 4 Sacred Images directly here (or leave empty to auto-show the newest images by Date Added).",
+              "Pick up to 3 Gallery images to display on the Home page (or leave empty to auto-show the newest images).",
             fields: [
               {
                 type: "string",
@@ -1153,12 +993,12 @@ export default defineConfig({
               {
                 type: "object",
                 name: "items",
-                label: "Selected Gallery Images (Up to 4)",
+                label: "Selected Featured Gallery Items (Up to 3)",
                 list: true,
                 ui: {
                   itemProps: (item) => {
                     const ref = typeof item?.image === "string" ? item.image : item?.image?._sys?.filename || "";
-                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Image";
+                    const clean = ref.split("/").pop()?.replace(/\.mdx?$/, "") || "Select Gallery Item";
                     return { label: clean };
                   },
                 },
@@ -1166,7 +1006,7 @@ export default defineConfig({
                   {
                     type: "reference",
                     name: "image",
-                    label: "Sacred Image",
+                    label: "Gallery Item",
                     collections: ["bibleImage"],
                     required: true,
                   },
@@ -1606,43 +1446,6 @@ export default defineConfig({
           },
           {
             type: "object",
-            name: "officeHours",
-            label: "Office Hours Section",
-            fields: [
-              {
-                type: "string",
-                name: "title",
-                label: "Title",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "weekdayHours",
-                label: "Weekday Hours",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "saturdayHours",
-                label: "Saturday Hours",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "sundayHours",
-                label: "Sunday Hours",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "note",
-                label: "Note",
-                required: true,
-              },
-            ],
-          },
-          {
-            type: "object",
             name: "mapLocation",
             label: "Map Location Section",
             fields: [
@@ -1672,24 +1475,6 @@ export default defineConfig({
                 label: "Map Caption Text",
                 description:
                   "Optional caption shown below the map, e.g. the formatted address.",
-              },
-            ],
-          },
-          {
-            type: "object",
-            name: "additionalInfo",
-            label: "Additional Information Section",
-            fields: [
-              {
-                type: "string",
-                name: "title",
-                label: "Title",
-              },
-              {
-                type: "string",
-                name: "items",
-                label: "Information Points",
-                list: true,
               },
             ],
           },
@@ -2200,82 +1985,6 @@ export default defineConfig({
         ],
       },
       {
-        name: "references",
-        label: "References Directory",
-        path: "content/references",
-        format: "md",
-        match: {
-          include: "index",
-        },
-        fields: [
-          {
-            type: "string",
-            name: "announcementText",
-            label: "Announcement Bar Message",
-            description: "Main message on the announcement bar at the top of this page. Each page keeps its own copy of the bar text.",
-            required: true,
-          },
-          {
-            type: "string",
-            name: "announcementSubtext",
-            label: "Announcement Bar Zoom Text (clickable)",
-            description: "This text becomes the clickable Zoom link on the bar. The link itself is NOT set on this page: go to Seminars & Zoom > Featured Meeting Card > Zoom Meeting Link. Changing it there updates every page.",
-          },
-          {
-            type: "object",
-            name: "hero",
-            label: "Hero Section",
-            fields: [
-              {
-                type: "string",
-                name: "badge",
-                label: "Badge Text",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "headline",
-                label: "Headline",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "subheadline",
-                label: "Subheadline",
-                required: true,
-              },
-            ],
-          },
-          {
-            type: "string",
-            name: "searchPlaceholder",
-            label: "Search Placeholder",
-            required: true,
-          },
-          {
-            type: "object",
-            name: "featuredReference",
-            label: "Featured Reference Block",
-            description:
-              "The spotlight shows the scripture reference with the newest 'Date Added'. This block only controls the badge and button text.",
-            fields: [
-              {
-                type: "string",
-                name: "badge",
-                label: "Badge Text",
-                required: true,
-              },
-              {
-                type: "string",
-                name: "linkText",
-                label: "Link Text",
-                required: true,
-              },
-            ],
-          },
-        ],
-      },
-      {
         name: "videos",
         label: "Videos Directory",
         path: "content/videos",
@@ -2490,6 +2199,118 @@ type: "string",
       },
 
       {
+        name: "devotion",
+        label: "Devotions (365 Days)",
+        path: "content/devotions",
+        format: "json",
+        match: {
+          include: "**/*",
+        },
+        ui: {
+          filename: {
+            slugify: (values: any) => {
+              const type = String(values?.devotionType || "manna")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "");
+              const lang = String(values?.language || "english")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-");
+              const month = String(values?.month || "1").padStart(2, "0");
+              return `${type}-${lang}-${month}`;
+            },
+          },
+        },
+        fields: [
+          {
+            type: "string",
+            name: "devotionType",
+            label: "Devotion Series",
+            required: true,
+            options: [
+              "Daily Heavenly Manna",
+              "Songs in the Night",
+              "Morning Devotions",
+              "Precious Promise",
+            ],
+            description: "Which of the 4 devotional books this monthly pack belongs to.",
+          },
+          {
+            type: "string",
+            name: "language",
+            label: "Language",
+            required: true,
+            options: [
+              "English",
+              "Kannada",
+              "Tamil",
+              "Telugu",
+              "Hindi",
+              "Nepali",
+              "Malayalam",
+            ],
+            description: "Language of the devotional readings in this file.",
+          },
+          {
+            type: "number",
+            name: "month",
+            label: "Month (1 - 12)",
+            required: true,
+            description: "1 = January, 2 = February, ..., 12 = December.",
+          },
+          {
+            type: "object",
+            name: "days",
+            label: "Daily Readings (Day 1 - 31)",
+            list: true,
+            ui: {
+              itemProps: (item) => ({
+                label: item?.day
+                  ? `Day ${item.day}${item?.title ? ` — ${item.title}` : ""}`
+                  : "New Day Entry",
+              }),
+            },
+            fields: [
+              {
+                type: "number",
+                name: "day",
+                label: "Day of Month (1 - 31)",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "title",
+                label: "Title / Theme",
+                required: true,
+              },
+              {
+                type: "string",
+                name: "scripture",
+                label: "Scripture Reference",
+                description: 'e.g. "Psalm 23:1" or "Isaiah 41:10"',
+              },
+              {
+                type: "string",
+                name: "verseText",
+                label: "Key Verse Text",
+                ui: {
+                  component: "textarea",
+                },
+              },
+              {
+                type: "string",
+                name: "content",
+                label: "Devotional Message",
+                required: true,
+                ui: {
+                  component: "textarea",
+                },
+              },
+            ],
+          },
+        ],
+      },
+      {
         name: "global",
         label: "Website Navigation & Branding",
         path: "content/global",
@@ -2658,6 +2479,24 @@ type: "string",
             name: "whatsappPrefillMessage",
             label: "WhatsApp Pre-filled Greeting (Optional)",
             description: "Optional default message pre-filled when a user clicks the WhatsApp bubble",
+          },
+          {
+            type: "boolean",
+            name: "zoomBubbleEnabled",
+            label: "Show Floating Zoom Bubble",
+            description: "Toggle the blue Zoom button above the WhatsApp bubble in the bottom-right corner",
+          },
+          {
+            type: "string",
+            name: "zoomBubbleUrl",
+            label: "Floating Zoom Bubble Link",
+            description: "Set to '/zoom-info' to open the Connect Portal page, or paste a direct https:// Zoom meeting URL",
+          },
+          {
+            type: "string",
+            name: "zoomBubbleLabel",
+            label: "Floating Zoom Bubble Tooltip",
+            description: "Hover label shown beside the Zoom bubble (e.g. Connect Portal (Zoom))",
           },
           {
             type: "boolean",

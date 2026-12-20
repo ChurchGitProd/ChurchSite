@@ -2,21 +2,17 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
-import FeaturedLessonSpotlight from '@/components/lessons/FeaturedLessonSpotlight';
-import UpcomingSeminarsCard, { SeminarItem } from '@/components/lessons/UpcomingSeminarsCard';
 import LessonsExplorer from '@/components/lessons/LessonsExplorer';
 import { LessonCardData } from '@/components/lessons/LessonCard';
 import { refTitle } from '@/lib/featured';
-import { resolveFeaturedLessons } from '@/lib/featuredLessons';
-import { resolveUpcomingZoomSeminar } from '@/lib/zoom';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
-  title: 'Bible Lessons',
-  description: 'Structured Bible lessons by division — Pentateuch, Historical Books, Gospels, and Epistles.',
+  title: 'Bible Study',
+  description: 'Explore Bible Study PDFs, structured studies, and expository guides across multiple languages.',
 };
 
 export const revalidate = 60;
@@ -59,25 +55,9 @@ export default async function Lessons() {
       teacher: node.teacher || '',
       description: node.description,
       pdfFile: (node as any).pdfUrl || node.pdfFile || null,
+      thumbnail: (node as any).thumbnail || (node as any).image || null,
       language: (node as any).language || null,
     }));
-
-  // Spotlight shows the lesson holding featured position 1 on its document
-  const featured = resolveFeaturedLessons(rawNodes);
-  const spotlight = featured[0] ?? null;
-  const gridLessons = allLessons.filter((l) => l.slug !== spotlight?.slug);
-
-  const seminar = resolveUpcomingZoomSeminar(zoomInfoData?.data?.zoomInfo);
-  const seminarItems: SeminarItem[] = seminar?.title
-    ? [
-        {
-          title: seminar.title,
-          schedule: [seminar.dateStr, seminar.timeStr].filter(Boolean).join(' | '),
-          link: '/zoom-info',
-          isLive: seminar.isLive,
-        },
-      ]
-    : [];
 
   return (
     <div
@@ -105,7 +85,7 @@ export default async function Lessons() {
               Home
             </Link>
             <span className="text-[10px]">→</span>
-            <span className="text-primary font-semibold">Bible Lessons</span>
+            <span className="text-primary font-semibold">Bible Study</span>
           </nav>
         </div>
       </div>
@@ -118,11 +98,11 @@ export default async function Lessons() {
               {data.hero?.badge || 'Curriculum & Exegesis'}
             </span>
             <h1 className="text-3xl font-heading font-bold text-primary">
-              {data.hero?.headline || 'Expository Bible Lessons'}
+              {data.hero?.headline || 'Bible Study'}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
               {data.hero?.subheadline ||
-                'Structured, text-centered lessons written by theological scholars, analyzing historical context, original languages, and doctrinal implications.'}
+                'Structured, text-centered Bible studies and downloadable PDFs across multiple languages.'}
             </p>
           </div>
         </div>
@@ -130,32 +110,11 @@ export default async function Lessons() {
 
       {/* Main Content Layout */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex-1 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Featured Lesson Spotlight (narrower when the seminars card sits beside it) */}
-          <div className={seminarItems.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'}>
-            <FeaturedLessonSpotlight
-              badge={data.featuredLesson?.badge}
-              linkText={data.featuredLesson?.linkText}
-              lesson={spotlight}
-            />
-          </div>
-
-          {/* Seminars widget beside the spotlight */}
-          {seminarItems.length > 0 && (
-            <aside className="lg:col-span-4 space-y-8">
-              <UpcomingSeminarsCard title={data.seminarTitle} seminars={seminarItems} />
-            </aside>
-          )}
-
-          {/* Interactive Lesson Explorer (Search, Filter, Counter, Grid, Pagination) — full width */}
-          <div className="lg:col-span-12">
-            <LessonsExplorer
-              lessons={gridLessons.length > 0 ? gridLessons : allLessons}
-              genres={cmsGenres}
-              searchPlaceholder={data.searchPlaceholder || 'Search lessons...'}
-            />
-          </div>
-        </div>
+        <LessonsExplorer
+          lessons={allLessons}
+          genres={cmsGenres}
+          searchPlaceholder={data.searchPlaceholder || 'Search Bible Study...'}
+        />
       </main>
 
       {/* Universal Footer */}

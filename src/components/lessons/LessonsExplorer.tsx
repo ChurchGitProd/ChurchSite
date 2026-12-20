@@ -12,17 +12,15 @@ interface LessonsExplorerProps {
   searchPlaceholder?: string;
 }
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 12;
 
 export default function LessonsExplorer({
   lessons,
-  genres = [],
-  searchPlaceholder = 'Search lessons, divisions, languages...',
+  searchPlaceholder = 'Search Bible Study...',
 }: LessonsExplorerProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDivision, setSelectedDivision] = useState('All Divisions');
   const [selectedLanguage, setSelectedLanguage] = useState('All Languages');
-  const [selectedGenre, setSelectedGenre] = useState('All Genres');
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
@@ -52,34 +50,6 @@ export default function LessonsExplorer({
     return Array.from(set).sort();
   }, [languageScopedLessons]);
 
-  // Scope genre item counts by selected language and division
-  const genreScopeLessons = useMemo(
-    () =>
-      selectedDivision === 'All Divisions'
-        ? languageScopedLessons
-        : languageScopedLessons.filter((l) => l.division === selectedDivision),
-    [languageScopedLessons, selectedDivision]
-  );
-
-  const genreCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    genreScopeLessons.forEach((l) => {
-      if (l.genre) {
-        map.set(l.genre, (map.get(l.genre) || 0) + 1);
-      }
-    });
-    return map;
-  }, [genreScopeLessons]);
-
-  // Merge TinaCMS Biblical Genres with any genres referenced on lessons
-  const allGenres = useMemo(() => {
-    const set = new Set<string>(genres);
-    lessons.forEach((l) => {
-      if (l.genre) set.add(l.genre);
-    });
-    return Array.from(set).sort();
-  }, [genres, lessons]);
-
   // Dynamically derive available languages from base list + all uploaded/imported lessons
   const availableLanguages = useMemo(
     () => mergeAvailableLanguages(lessons.map((l) => l.language)),
@@ -103,14 +73,7 @@ export default function LessonsExplorer({
         }
       }
 
-      // 3. Genre filter
-      if (selectedGenre !== 'All Genres') {
-        if (lesson.genre !== selectedGenre) {
-          return false;
-        }
-      }
-
-      // 4. Search query
+      // 3. Search query
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase().trim();
         const matchesTitle = lesson.title.toLowerCase().includes(q);
@@ -118,9 +81,6 @@ export default function LessonsExplorer({
         const matchesRef = lesson.reference.toLowerCase().includes(q);
         const matchesTeacher = lesson.teacher.toLowerCase().includes(q);
         const matchesDiv = lesson.division.toLowerCase().includes(q);
-        const matchesGenre = lesson.genre
-          ? lesson.genre.toLowerCase().includes(q)
-          : false;
         const matchesLanguage = lesson.language
           ? lesson.language.toLowerCase().includes(q)
           : false;
@@ -131,7 +91,6 @@ export default function LessonsExplorer({
           !matchesRef &&
           !matchesTeacher &&
           !matchesDiv &&
-          !matchesGenre &&
           !matchesLanguage
         ) {
           return false;
@@ -140,7 +99,7 @@ export default function LessonsExplorer({
 
       return true;
     });
-  }, [lessons, searchQuery, selectedDivision, selectedLanguage, selectedGenre]);
+  }, [lessons, searchQuery, selectedDivision, selectedLanguage]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLessons.length / ITEMS_PER_PAGE));
   const validCurrentPage = Math.min(currentPage, totalPages);
@@ -173,11 +132,6 @@ export default function LessonsExplorer({
     setCurrentPage(1);
   };
 
-  const handleGenreChange = (val: string) => {
-    setSelectedGenre(val);
-    setCurrentPage(1);
-  };
-
   const handlePageChange = (newPage: number) => {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
@@ -188,15 +142,13 @@ export default function LessonsExplorer({
     setSearchQuery('');
     setSelectedDivision('All Divisions');
     setSelectedLanguage('All Languages');
-    setSelectedGenre('All Genres');
     setCurrentPage(1);
   };
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
     selectedDivision !== 'All Divisions' ||
-    selectedLanguage !== 'All Languages' ||
-    selectedGenre !== 'All Genres';
+    selectedLanguage !== 'All Languages';
 
   return (
     <div className="space-y-4">
@@ -287,43 +239,6 @@ export default function LessonsExplorer({
               </select>
             </div>
 
-            {/* 2. Language Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedLanguage}
-                onChange={(e) => handleLanguageChange(e.target.value)}
-                aria-label="Filter by Language"
-                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
-              >
-                <option value="All Languages">All Languages</option>
-                {availableLanguages.map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 3. Genre Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedGenre}
-                onChange={(e) => handleGenreChange(e.target.value)}
-                aria-label="Filter by Genre"
-                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
-              >
-                <option value="All Genres">All Genres</option>
-                {allGenres.map((genre) => {
-                  const count = genreCounts.get(genre) || 0;
-                  return (
-                    <option key={genre} value={genre}>
-                      {genre} ({count})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
             {/* Clear Filters Button */}
             {hasActiveFilters && (
               <button
@@ -340,7 +255,7 @@ export default function LessonsExplorer({
           <div className="text-xs text-muted-foreground self-start md:self-auto">
             Showing{' '}
             <span className="font-bold text-primary">{filteredLessons.length}</span> of{' '}
-            <span className="font-bold">{lessons.length}</span> lessons
+            <span className="font-bold">{lessons.length}</span> studies
           </div>
         </div>
       </section>
@@ -350,11 +265,10 @@ export default function LessonsExplorer({
         <div className="flex items-center justify-between border-b border-border pb-2 flex-wrap gap-2">
           <h3 className="text-xl font-heading font-bold text-primary flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-tertiary" />
-            <span>All Bible Lessons &amp; PDFs</span>
+            <span>All Bible Study &amp; PDFs</span>
           </h3>
           {(selectedLanguage !== 'All Languages' ||
-            selectedDivision !== 'All Divisions' ||
-            selectedGenre !== 'All Genres') && (
+            selectedDivision !== 'All Divisions') && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
               <span>Filtering by:</span>
               {selectedLanguage !== 'All Languages' && (
@@ -365,11 +279,6 @@ export default function LessonsExplorer({
               {selectedDivision !== 'All Divisions' && (
                 <span className="px-2 py-0.5 bg-tertiary/15 text-tertiary font-bold rounded">
                   {selectedDivision}
-                </span>
-              )}
-              {selectedGenre !== 'All Genres' && (
-                <span className="px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">
-                  {selectedGenre}
                 </span>
               )}
             </div>

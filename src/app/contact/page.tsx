@@ -5,7 +5,6 @@ import AnnouncementBar from '@/components/home/AnnouncementBar';
 import ContactHero from '@/components/contact/ContactHero';
 import ContactInfoCards from '@/components/contact/ContactInfoCards';
 import OfficeLocationMap from '@/components/contact/OfficeLocationMap';
-import OfficeHoursAndInfo from '@/components/contact/OfficeHoursAndInfo';
 import { client } from '../../../tina/__generated__/client';
 import { cachedTinaQuery } from '@/lib/cachedTina';
 
@@ -72,12 +71,6 @@ export default async function Contact() {
 
           {/* Map Location Section */}
           <OfficeLocationMap mapLocation={data.mapLocation} />
-
-          {/* Office Hours & Additional Information */}
-          <OfficeHoursAndInfo
-            officeHours={data.officeHours}
-            additionalInfo={data.additionalInfo}
-          />
         </div>
       </main>
 

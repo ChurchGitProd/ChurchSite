@@ -6,6 +6,7 @@ import { globalSettings } from "@/lib/navConfig";
 import { getLiveGlobalSettings } from "@/lib/globalLive";
 import { JsonLd, SITE_URL } from "@/components/common/JsonLd";
 import WhatsAppFloatingButton from "@/components/common/WhatsAppFloatingButton";
+import ZoomFloatingButton from "@/components/common/ZoomFloatingButton";
 import OneTimeGoogleFormModal from "@/components/common/OneTimeGoogleFormModal";
 
 const inter = Inter({
@@ -90,6 +91,11 @@ export default async function RootLayout({
           }}
         />
         {children}
+        <ZoomFloatingButton
+          enabled={liveSettings.zoomBubbleEnabled}
+          url={liveSettings.zoomBubbleUrl}
+          label={liveSettings.zoomBubbleLabel}
+        />
         <WhatsAppFloatingButton
           enabled={liveSettings.whatsappEnabled}
           phoneNumber={liveSettings.whatsappNumber}

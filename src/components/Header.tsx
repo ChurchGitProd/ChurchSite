@@ -96,6 +96,18 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
               {TOP_NAV_HOME.label}
             </Link>
 
+            {OTHER_TOP_NAV_LINKS.map((link) => (
+              <Link
+                key={link.id}
+                href={link.href}
+                className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  activePage === link.id ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-primary'
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
+
             {NAV_SECTIONS.map((section) => {
               const items = section.items ?? [];
               const isSectionActive =
@@ -148,18 +160,6 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                 </div>
               );
             })}
-
-            {OTHER_TOP_NAV_LINKS.map((link) => (
-              <Link
-                key={link.id}
-                href={link.href}
-                className={`px-3 py-2 text-sm font-medium transition-colors ${
-                  activePage === link.id ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground hover:text-primary'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
           </nav>
 
           {/* Right Header Actions */}
@@ -170,8 +170,8 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search scriptures, lessons..."
-                aria-label="Search scriptures and bible lessons"
+                placeholder="Search bible study, videos..."
+                aria-label="Search bible study and videos"
                 className="w-56 md:w-64 pl-9 pr-4 py-2 text-xs rounded-lg bg-muted border border-border focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
               />
               <button
@@ -258,8 +258,8 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search scriptures, lessons..."
-              aria-label="Search scriptures and bible lessons"
+              placeholder="Search bible study, videos..."
+              aria-label="Search bible study and videos"
               className="w-full pl-9 pr-4 py-2.5 text-xs rounded-lg bg-muted border border-border focus:outline-none focus:ring-1 focus:ring-primary text-foreground placeholder:text-muted-foreground"
             />
             <button
@@ -282,6 +282,20 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
             >
               {TOP_NAV_HOME.label}
             </Link>
+
+            {/* Other Top Navigation Links */}
+            {OTHER_TOP_NAV_LINKS.map((link) => (
+              <Link
+                key={link.id}
+                href={link.href}
+                onClick={closeMenu}
+                className={`block px-3 py-2.5 rounded-lg font-medium transition-colors ${
+                  activePage === link.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
 
             {NAV_SECTIONS.map((section) => {
               const items = section.items ?? [];
@@ -348,20 +362,6 @@ export default function Header({ activePage = 'home' }: HeaderProps) {
                 </div>
               );
             })}
-
-            {/* Other Top Navigation Links */}
-            {OTHER_TOP_NAV_LINKS.map((link) => (
-              <Link
-                key={link.id}
-                href={link.href}
-                onClick={closeMenu}
-                className={`block px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                  activePage === link.id ? 'bg-primary/10 text-primary font-semibold border-l-2 border-primary' : 'text-foreground hover:bg-muted'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
           </nav>
         </div>
 

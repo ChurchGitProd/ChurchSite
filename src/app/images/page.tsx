@@ -2,18 +2,16 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
-import FeaturedImageSpotlight from '@/components/images/FeaturedImageSpotlight';
 import ImagesExplorer from '@/components/images/ImagesExplorer';
 import { ImageCardData } from '@/components/images/ImageCard';
 import { refTitle } from '@/lib/featured';
-import { resolveFeaturedImage } from '@/lib/latestImages';
 import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { client } from '../../../tina/__generated__/client';
 
 import { cachedTinaQuery } from '@/lib/cachedTina';
 
 export const metadata = {
-  title: 'Bible Images',
+  title: 'Gallery',
   description: 'Curated biblical imagery — manuscripts, archaeology, and scribal artifacts with scholarly commentary.',
 };
 
@@ -94,7 +92,7 @@ export default async function Images() {
               Home
             </Link>
             <span className="text-[10px]">→</span>
-            <span className="text-primary font-semibold">Bible Images</span>
+            <span className="text-primary font-semibold">Gallery</span>
           </nav>
         </div>
       </div>
@@ -119,15 +117,6 @@ export default async function Images() {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-        {/* Featured Image Spotlight — the doc marked 'Featured Spotlight = Yes' */}
-        <FeaturedImageSpotlight
-          badge={data.featuredImage?.badge}
-          scriptureLabel={data.featuredImage?.scriptureLabel}
-          downloadButtonText={data.featuredImage?.downloadButtonText}
-          citationButtonText={data.featuredImage?.citationButtonText}
-          item={resolveFeaturedImage(rawNodes)}
-        />
-
         {/* Search & Category Explorer */}
         <ImagesExplorer
           images={allImages}

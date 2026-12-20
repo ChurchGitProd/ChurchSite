@@ -35,6 +35,9 @@ export interface GlobalSettings {
   whatsappEnabled: boolean;
   whatsappNumber: string;
   whatsappPrefillMessage: string;
+  zoomBubbleEnabled: boolean;
+  zoomBubbleUrl: string;
+  zoomBubbleLabel: string;
   helpBannerEnabled: boolean;
   helpBannerText: string;
   helpPhoneNumber: string;
@@ -59,51 +62,47 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   copyrightText: 'All rights reserved.',
   topNavLinks: [
     { id: 'home', label: 'Home', href: '/' },
-    { id: 'about', label: 'About', href: '/about' },
-    { id: 'contact', label: 'Contact Office', href: '/contact' },
+    { id: 'lessons', label: 'Bible Study', href: '/lessons' },
+    { id: 'videos', label: 'Bible Videos', href: '/videos' },
+    { id: 'images', label: 'Gallery', href: '/images' },
+    { id: 'devotions', label: 'Devotions', href: '/devotions' },
   ],
   navSections: [
     {
-      id: 'bible',
-      label: 'Bible',
-      items: [
-        { id: 'lessons', label: 'Bible Lessons', href: '/lessons' },
-        { id: 'references', label: 'Bible References', href: '/references' },
-        { id: 'videos', label: 'Bible Videos', href: '/videos' },
-        { id: 'images', label: 'Bible Images', href: '/images' },
-        { id: 'books', label: 'Books', href: '/books' },
-      ],
-    },
-    {
       id: 'connect',
-      label: 'Connect Portal',
+      label: 'Connect Us',
       items: [
-        { id: 'zoom-info', label: 'Zoom Info', href: '/zoom-info' },
+        { id: 'zoom-info', label: 'Connect Portal', href: '/zoom-info' },
+        { id: 'about', label: 'About', href: '/about' },
+        { id: 'contact', label: 'Contact Office', href: '/contact' },
       ],
     },
   ],
   footerQuickLinksTitle: 'Quick Links',
   footerQuickLinks: [
-    { label: 'Digital Library', href: '/books' },
-    { label: 'Bible Lessons', href: '/lessons' },
-    { label: 'Scripture References', href: '/references' },
+    { label: 'Bible Study', href: '/lessons' },
     { label: 'Bible Videos', href: '/videos' },
+    { label: 'Gallery', href: '/images' },
+    { label: 'Devotions', href: '/devotions' },
   ],
   footerResourcesTitle: 'Resources',
   footerResources: [
-    { label: 'Bible References', href: '/references' },
-    { label: 'Bible Images', href: '/images' },
+    { label: 'Digital Library (Books)', href: '/books' },
+    { label: 'Gallery Archives', href: '/images' },
     { label: 'Video Archives', href: '/videos' },
   ],
   footerConnectTitle: 'Connect',
   footerConnect: [
-    { label: 'Contact Office', href: '/contact' },
-    { label: 'Zoom Meetings', href: '/zoom-info' },
+    { label: 'Connect Portal', href: '/zoom-info' },
     { label: 'About Us', href: '/about' },
+    { label: 'Contact Office', href: '/contact' },
   ],
   whatsappEnabled: true,
   whatsappNumber: '+91 8867768876',
   whatsappPrefillMessage: '',
+  zoomBubbleEnabled: true,
+  zoomBubbleUrl: '/zoom-info',
+  zoomBubbleLabel: 'Connect Portal (Zoom)',
   helpBannerEnabled: true,
   helpBannerText: 'Need Help? Call',
   helpPhoneNumber: '+91 8867768876',
@@ -270,6 +269,19 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
       ? data.whatsappPrefillMessage.trim()
       : DEFAULT_GLOBAL_SETTINGS.whatsappPrefillMessage;
 
+  const zoomBubbleEnabled =
+    typeof data.zoomBubbleEnabled === 'boolean'
+      ? data.zoomBubbleEnabled
+      : DEFAULT_GLOBAL_SETTINGS.zoomBubbleEnabled;
+
+  const zoomBubbleUrl = isNonEmptyString(data.zoomBubbleUrl)
+    ? data.zoomBubbleUrl.trim()
+    : DEFAULT_GLOBAL_SETTINGS.zoomBubbleUrl;
+
+  const zoomBubbleLabel = isNonEmptyString(data.zoomBubbleLabel)
+    ? data.zoomBubbleLabel.trim()
+    : DEFAULT_GLOBAL_SETTINGS.zoomBubbleLabel;
+
   const helpBannerEnabled =
     typeof data.helpBannerEnabled === 'boolean'
       ? data.helpBannerEnabled
@@ -339,6 +351,9 @@ export function normalizeGlobalSettings(raw: unknown): GlobalSettings {
     whatsappEnabled,
     whatsappNumber,
     whatsappPrefillMessage,
+    zoomBubbleEnabled,
+    zoomBubbleUrl,
+    zoomBubbleLabel,
     helpBannerEnabled,
     helpBannerText,
     helpPhoneNumber,

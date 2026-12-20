@@ -11,9 +11,9 @@ const STATIC_ROUTES = [
   '',
   '/about',
   '/lessons',
-  '/references',
   '/images',
   '/videos',
+  '/devotions',
   '/books',
   '/contact',
   '/zoom-info',
@@ -21,7 +21,6 @@ const STATIC_ROUTES = [
 
 const COLLECTIONS: Array<[string, string]> = [
   ['lessonConnection', '/lessons'],
-  ['bibleReferenceConnection', '/references'],
   ['bibleImageConnection', '/images'],
   ['videoConnection', '/videos'],
   ['bookConnection', '/books'],

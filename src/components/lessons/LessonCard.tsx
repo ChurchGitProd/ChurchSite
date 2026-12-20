@@ -1,11 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle, Download, FileText } from 'lucide-react';
 import { useCourseProgress } from '@/lib/useCourseProgress';
 import ReadPdfLink from '@/components/common/ReadPdfLink';
 import DownloadButton from '@/components/common/DownloadButton';
-import { isValidPdfUrl } from '@/lib/media';
+import { getPdfThumbnailUrl, isValidPdfUrl } from '@/lib/media';
 
 export interface LessonCardData {
   slug: string;
@@ -16,6 +17,7 @@ export interface LessonCardData {
   teacher: string;
   description: string;
   pdfFile?: string | null;
+  thumbnail?: string | null;
   language?: string | null;
 }
 
@@ -25,23 +27,54 @@ interface LessonCardProps {
 
 export default function LessonCard({ lesson }: LessonCardProps) {
   const { isCompleted, toggleLesson, mounted } = useCourseProgress();
+  const [imgError, setImgError] = useState(false);
   const completed = mounted && isCompleted(lesson.slug);
   const hasPdf = isValidPdfUrl(lesson.pdfFile);
+  const thumbnailUrl = !imgError ? getPdfThumbnailUrl(lesson.pdfFile, lesson.thumbnail) : null;
   const safeFilename = `${(lesson.slug.split('/').pop() || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '-')}.pdf`;
 
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden hover:shadow-md transition-all flex flex-col justify-between p-5 space-y-4">
+    <div className="bg-card border border-border rounded-xl overflow-hidden hover:shadow-md transition-all flex flex-col justify-between group">
+      {/* PDF Thumbnail Preview Header */}
+      <Link
+        href={`/lessons/${lesson.slug}`}
+        className="relative block aspect-[16/9] w-full bg-gradient-to-br from-[#163B6C] via-[#1B4A85] to-[#0E294D] overflow-hidden border-b border-border"
+      >
+        {thumbnailUrl ? (
+          <img
+            src={thumbnailUrl}
+            alt={`${lesson.title} PDF preview`}
+            loading="lazy"
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center relative">
+            <div className="w-11 h-14 rounded-md bg-white/95 shadow-md flex flex-col items-center justify-center border border-white/60 mb-2">
+              <FileText className="w-6 h-6 text-[#163B6C]" />
+              <span className="text-[8px] font-extrabold tracking-wider text-[#B8860B] uppercase mt-0.5">
+                PDF
+              </span>
+            </div>
+            <span className="text-[11px] font-heading font-semibold text-white/90 line-clamp-1 max-w-[85%]">
+              {lesson.title}
+            </span>
+          </div>
+        )}
+        {hasPdf && (
+          <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-slate-900/75 backdrop-blur-sm text-[9px] font-bold uppercase tracking-wider text-white border border-white/15">
+            PDF Study
+          </span>
+        )}
+      </Link>
+
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
       <div className="space-y-2.5">
         <div className="flex justify-between items-center gap-2 text-[10px] text-muted-foreground font-semibold">
           <div className="flex items-center gap-1.5 flex-wrap">
             {lesson.language && (
               <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primary text-primary-foreground shadow-sm">
                 {lesson.language}
-              </span>
-            )}
-            {lesson.genre && (
-              <span className="text-[9px] font-semibold text-primary uppercase px-1.5 py-0.5 bg-primary/10 rounded border border-primary/20">
-                {lesson.genre}
               </span>
             )}
             <span className="text-tertiary uppercase tracking-wider">
@@ -114,6 +147,7 @@ export default function LessonCard({ lesson }: LessonCardProps) {
             <span>Read Lesson</span>
           </ReadPdfLink>
         </div>
+      </div>
       </div>
     </div>
   );

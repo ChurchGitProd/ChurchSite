@@ -14,11 +14,11 @@ export const revalidate = 60;
 
 const QUICK_LINKS = [
   { href: '/', label: 'Home' },
-  { href: '/lessons', label: 'Lessons' },
-  { href: '/books', label: 'Books' },
-  { href: '/references', label: 'References' },
-  { href: '/videos', label: 'Videos' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/lessons', label: 'Bible Study' },
+  { href: '/videos', label: 'Bible Videos' },
+  { href: '/images', label: 'Gallery' },
+  { href: '/devotions', label: 'Devotions' },
+  { href: '/contact', label: 'Contact Office' },
 ];
 
 export default async function NotFound() {

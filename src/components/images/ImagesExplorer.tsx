@@ -11,7 +11,7 @@ interface ImagesExplorerProps {
   archiveTitle?: string | null;
 }
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 12;
 
 export default function ImagesExplorer({
   images,
@@ -228,23 +228,6 @@ export default function ImagesExplorer({
                 {allCategories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Language Filter Dropdown */}
-            <div className="relative">
-              <select
-                value={selectedLanguage}
-                onChange={handleLanguageChange}
-                aria-label="Filter by Language"
-                className="px-3 py-2 text-xs rounded border border-border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-sm cursor-pointer"
-              >
-                <option value="All Languages">All Languages</option>
-                {availableLanguages.map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
                   </option>
                 ))}
               </select>

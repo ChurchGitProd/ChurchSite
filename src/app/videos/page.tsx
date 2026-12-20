@@ -2,7 +2,6 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/home/AnnouncementBar';
-import FeaturedVideoHero from '@/components/videos/FeaturedVideoHero';
 import VideosExplorer from '@/components/videos/VideosExplorer';
 import { VideoCardData } from '@/components/videos/VideoCard';
 import { refTitle } from '@/lib/featuredVideos';
@@ -141,9 +140,6 @@ export default async function Videos() {
 
       {/* Main Content Area */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-        {/* Featured Video Hero Section */}
-        <FeaturedVideoHero data={data.featuredVideo} />
-
         {/* Video Grid Section & Toolbar */}
         <VideosExplorer
           videos={allVideos}
