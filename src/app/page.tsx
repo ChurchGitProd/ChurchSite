@@ -18,7 +18,7 @@ import { fetchAllConnectionNodes } from '@/lib/tinaHelpers';
 import { cachedTinaQuery } from '@/lib/cachedTina';
 import { client } from "../../tina/__generated__/client";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export default async function Home() {
   const [homeData, zoomInfoData, videoNodes, lessonNodes, bibleImageNodes, bookNodes] =

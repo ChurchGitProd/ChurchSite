@@ -13,7 +13,7 @@ export const metadata = {
   description: 'Video lectures on biblical theology, hermeneutics, and archaeology from the Jesus Loves Ministry video series.',
 };
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export default async function Videos() {
   const [videosPageData, rawNodes, genreNodes] = await Promise.all([

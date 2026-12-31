@@ -11,6 +11,8 @@ coverage/
 out/
 build/
 dist/
+.vinext/
+.cloudflare/
 
 # Production
 *.log

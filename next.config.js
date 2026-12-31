@@ -10,6 +10,7 @@ const nextConfig = {
     ]
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
@@ -31,4 +32,4 @@ const nextConfig = {
   },
 }
 
-module.exports = nextConfig
+export default nextConfig

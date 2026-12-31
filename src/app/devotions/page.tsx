@@ -14,7 +14,7 @@ export const metadata = {
     'Daily Heavenly Manna, Songs in the Night, Morning Devotions, and Precious Promise — 365-day multilingual devotional readings.',
 };
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 interface DevotionsPageProps {
   searchParams?: {

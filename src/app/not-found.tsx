@@ -10,7 +10,7 @@ export const metadata = {
   description: 'The page you are looking for does not exist.',
 };
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 const QUICK_LINKS = [
   { href: '/', label: 'Home' },

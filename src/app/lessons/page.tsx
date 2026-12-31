@@ -15,7 +15,7 @@ export const metadata = {
   description: 'Explore Bible Study PDFs, structured studies, and expository guides across multiple languages.',
 };
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export default async function Lessons() {
   const [lessonsPageData, rawNodes, zoomInfoData, genreNodes] = await Promise.all([

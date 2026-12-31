@@ -1,4 +1,6 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import { sanitizeDocumentUrl, getGoogleDriveDownloadUrl } from '@/lib/media';
 
 interface DownloadButtonProps {
@@ -24,6 +26,7 @@ export default function DownloadButton({
   ariaLabel,
   title,
 }: DownloadButtonProps) {
+  const [isDownloading, setIsDownloading] = useState(false);
   const rawTarget = file || url || '';
   const sanitizedTarget = sanitizeDocumentUrl(rawTarget);
   const isUnavailable = disabled || (!url && !file) || !sanitizedTarget;
@@ -49,6 +52,7 @@ export default function DownloadButton({
     sanitizedTarget.startsWith('/') ||
     sanitizedTarget.startsWith('uploads/') ||
     sanitizedTarget.startsWith('documents/');
+  const isExternalUrl = !driveDownloadUrl && !isLocalPath;
 
   let downloadHref: string;
   if (driveDownloadUrl) {
@@ -57,24 +61,42 @@ export default function DownloadButton({
     // Direct static CDN link ensures large files (up to 100MB+) download reliably without serverless function limits
     downloadHref = sanitizedTarget.startsWith('/') ? sanitizedTarget : `/${sanitizedTarget}`;
   } else {
-    const queryParams = new URLSearchParams();
-    if (/^https?:\/\//i.test(sanitizedTarget)) {
-      queryParams.set('url', sanitizedTarget);
-    } else if (file) {
-      queryParams.set('file', sanitizedTarget);
-    } else if (url) {
-      queryParams.set('url', sanitizedTarget);
-    }
-    if (filename) queryParams.set('filename', filename);
-    downloadHref = `/api/download?${queryParams.toString()}`;
+    // Direct external/R2 CDN link avoids proxying large files through serverless functions
+    downloadHref = sanitizedTarget;
   }
+
+  const handleExternalDownload = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!isExternalUrl || isDownloading) return;
+    e.preventDefault();
+    setIsDownloading(true);
+    try {
+      const response = await fetch(downloadHref, { mode: 'cors' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename || downloadHref.split('/').pop()?.split('?')[0] || 'download';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch {
+      // Fallback to opening the direct CDN URL if CORS is not enabled on the remote host
+      window.open(downloadHref, '_blank', 'noopener,noreferrer');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <a
       href={downloadHref}
-      download={driveDownloadUrl ? undefined : filename || true}
-      target={driveDownloadUrl ? '_blank' : undefined}
-      rel={driveDownloadUrl ? 'noopener noreferrer' : undefined}
+      download={driveDownloadUrl || isExternalUrl ? undefined : filename || true}
+      target={driveDownloadUrl || isExternalUrl ? '_blank' : undefined}
+      rel={driveDownloadUrl || isExternalUrl ? 'noopener noreferrer' : undefined}
+      onClick={isExternalUrl ? handleExternalDownload : undefined}
+      aria-busy={isDownloading || undefined}
       aria-label={ariaLabel}
       title={title}
       className={className}

@@ -2,6 +2,7 @@
   "name": "church-website-tina",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": "20.x || 22.x"
   },
@@ -9,7 +10,11 @@
     "dev": "tinacms dev -c \"next dev\"",
     "build": "tinacms build --skip-cloud-checks --no-client-build-cache && next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "tinacms build --skip-cloud-checks --no-client-build-cache && vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "tinacms build --skip-cloud-checks --no-client-build-cache && vinext-cloudflare deploy"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -18,8 +23,8 @@
     "@tinacms/cli": "^1.12.6",
     "lucide-react": "^0.424.0",
     "next": "^14.2.5",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tinacms": "^3.15.2"
   },
   "overrides": {
@@ -27,14 +32,22 @@
     "better-sqlite3": "11.10.0"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vinext/cloudflare": "^1.5.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "autoprefixer": "^10.4.19",
+    "cf": "^1.4.0",
     "eslint": "^8",
     "eslint-config-next": "14.2.5",
     "postcss": "^8.4.39",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vinext": "^1.4.9",
+    "vite": "^7.3.8"
   }
 }
